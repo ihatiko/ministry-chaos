@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import {
   EXECUTION_STYLES,
+  type CountryMetrics,
   type CountryState,
   type DecisionInput,
   type Ministry,
@@ -28,6 +29,7 @@ import {
 } from "../game/decision-repo.js";
 import { getHistory, type StoredRoundResult } from "../game/history-repo.js";
 import { insertLlmLog } from "./llm-log.js";
+import { computeCountryStatus } from "./country-status.js";
 
 // Технический ход за министра, не подавшего решение к моменту обработки.
 export const TECHNICAL_MOVE =
@@ -219,10 +221,17 @@ function applyRoundResult(
       events.push(result.externalEvent);
     }
     const summary = result.monthSummary || country.summary;
+    // Нарративный статус страны (5.2) — детерминированно по новым (склампленным)
+    // метрикам и числу активных проблем. game.status (лайфцикл) не трогаем.
+    const countryStatus = computeCountryStatus(
+      metrics as CountryMetrics,
+      problems.length,
+    );
     db.prepare(
-      `UPDATE game SET summary = ?, country_metrics = ?, country_problems = ?, country_events = ? WHERE id = 1`,
+      `UPDATE game SET summary = ?, country_status = ?, country_metrics = ?, country_problems = ?, country_events = ? WHERE id = 1`,
     ).run(
       summary,
+      countryStatus,
       JSON.stringify(metrics),
       JSON.stringify(problems),
       JSON.stringify(events),

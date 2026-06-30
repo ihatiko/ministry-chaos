@@ -131,6 +131,29 @@ describe("processRound — клампинг 0..100", () => {
   });
 });
 
+describe("processRound — пересчёт статуса страны", () => {
+  it("большой негатив по метрикам сдвигает country.status к худшему", async () => {
+    const db = makeTestDb();
+    startGame(db, 1, "ready");
+    submitDigital(db);
+    // стартовый нарративный статус из сида
+    expect(getGame(db).country.status).toBe("напряжение");
+
+    const roundJson = JSON.stringify({
+      monthSummary: "Катастрофический месяц.",
+      countryChanges: {
+        economy: -40, trust: -40, quality_of_life: -40, security: -40,
+        infrastructure: -40, ecology: -40, international: -40, governance: -40,
+      },
+      rating: [],
+    });
+    await processRound(db, new MockProvider([roundJson]), TEST_CONFIG);
+
+    // метрики обрушены → score < 18 → коллапс
+    expect(getGame(db).country.status).toBe("коллапс");
+  });
+});
+
 describe("processRound — технический ход", () => {
   it("живое министерство без решения уходит в промпт как «не предприняло действий»", async () => {
     const db = makeTestDb();
