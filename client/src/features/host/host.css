@@ -543,9 +543,9 @@
 
 .host__hero-top {
   position: absolute;
-  left: 40px;
-  top: 38px;
-  right: 40px;
+  left: 44px;
+  top: 56px;
+  right: 44px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -557,10 +557,10 @@
 .host__country h1 {
   font-family: var(--disp);
   font-weight: 700;
-  font-size: clamp(26px, 3.6vw, 42px);
+  font-size: clamp(24px, 3vw, 36px);
   text-transform: uppercase;
   letter-spacing: 1px;
-  line-height: 1.02;
+  line-height: 1.04;
   color: #fbf7ee;
   text-shadow: 0 3px 18px rgba(0, 0, 0, 0.8);
 }
