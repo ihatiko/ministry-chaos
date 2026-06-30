@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DB_PATH: /app/data/game.db
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      LLM_PROVIDER: deepseek
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: deepseek-v4-flash
+      DECISION_MIN_LENGTH: 10
+    volumes:
+      - ./data:/app/data
+      - ./prompts:/app/prompts
+      - ./config:/app/config
