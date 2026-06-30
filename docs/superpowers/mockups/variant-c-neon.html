@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C — Неоновый кризис-штаб</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07070d;--card:#0f1020;--line:#23263f;--ink:#eaf2ff;--muted:#8fa0c8;
+ --cyan:#34e0d6;--pink:#ff3d8b;--lime:#9bff5a;--amber:#ffc24a;--red:#ff4d5e;--blue:#4d9bff;
+ --disp:'Russo One',sans-serif;--body:'Inter',sans-serif;}
+*{margin:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);padding-bottom:40px;
+ background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),
+   radial-gradient(100% 60% at 80% -10%,rgba(52,224,214,.10),transparent 60%);}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.bar{display:flex;align-items:center;gap:14px;height:64px;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--disp);font-size:21px;letter-spacing:1px;text-transform:uppercase}
+.logo b{color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
+.sp{flex:1}
+.chip{font-family:var(--disp);font-size:12px;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:6px}
+.pill{font-family:var(--disp);font-size:12px;color:var(--amber);border:1px solid var(--amber);padding:7px 13px;border-radius:6px;text-transform:uppercase;box-shadow:0 0 16px rgba(255,194,74,.35);text-shadow:0 0 10px var(--amber)}
+.hero{margin-top:16px;position:relative;height:300px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:url(city.png) center/cover}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,7,13,.2),rgba(7,7,13,.92))}
+.hero-c{position:absolute;left:24px;top:20px}
+.hero-c h1{font-family:var(--disp);font-size:42px;letter-spacing:1px;text-transform:uppercase;text-shadow:0 0 24px rgba(52,224,214,.5)}
+.hero-c p{color:#cdd8f5;margin-top:6px;font-weight:600;max-width:42ch;text-shadow:0 2px 8px #000}
+.metrics{position:absolute;left:0;right:0;bottom:0;display:flex;gap:1px;background:var(--line)}
+.met{flex:1;background:rgba(7,8,18,.86);padding:9px 12px}
+.met .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;display:flex;justify-content:space-between}
+.met .k b{font-family:var(--disp);color:var(--ink);font-size:15px}
+.met .t{height:4px;background:#141627;margin-top:6px;border-radius:2px;overflow:hidden}
+.met .f{height:100%}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;position:relative}
+.card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+.card h2{font-family:var(--disp);font-size:17px;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;padding-left:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-left:8px}
+.sc{font-size:12.5px;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:7px;background:#0c0e1c}
+.sc.on{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 12px rgba(52,224,214,.35);text-shadow:0 0 8px var(--cyan)}
+.btn{font-family:var(--disp);font-size:14px;text-transform:uppercase;letter-spacing:1px;border:1px solid var(--lime);background:rgba(155,255,90,.08);color:var(--lime);padding:12px 22px;border-radius:9px;cursor:pointer;margin:16px 0 0 8px;box-shadow:0 0 18px rgba(155,255,90,.25);text-shadow:0 0 8px var(--lime)}
+.lead{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;margin-bottom:4px;margin-left:8px;border:1px solid var(--line);background:#0b0d1a}
+.lead.me{border-color:var(--cyan);box-shadow:0 0 14px rgba(52,224,214,.2)}
+.lead .rk{font-family:var(--disp);color:var(--cyan)}
+.lead .nm{font-weight:600;font-size:13.5px}
+.lead .tg{font-size:9.5px;font-weight:700;color:var(--pink);border:1px solid var(--pink);border-radius:5px;padding:0 5px;margin-left:6px;text-transform:uppercase}
+.lead .cap{font-family:var(--disp)}.up{color:var(--lime)}.dn{color:var(--red)}
+</style></head><body><div class="wrap">
+<div class="bar"><span class="logo">МИНИСТЕРСТВО <b>ХАОСА</b></span><span class="sp"></span>
+<span class="chip">МЕСЯЦ 03 / 12</span><span class="pill">⚠ Напряжение</span></div>
+<div class="hero"><div class="hero-grad"></div>
+ <div class="hero-c"><h1>Вымышляндия</h1><p>Город на нервах: очереди растут, над промзоной — смог.</p></div>
+ <div class="metrics">
+  <div class="met"><div class="k">Эконом<b>52</b></div><div class="t"><div class="f" style="width:52%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Доверие<b>46</b></div><div class="t"><div class="f" style="width:46%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Жизнь<b>50</b></div><div class="t"><div class="f" style="width:50%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Безоп<b>57</b></div><div class="t"><div class="f" style="width:57%;background:var(--lime)"></div></div></div>
+  <div class="met"><div class="k">Инфра<b>42</b></div><div class="t"><div class="f" style="width:42%;background:var(--red)"></div></div></div>
+  <div class="met"><div class="k">Эколог<b>39</b></div><div class="t"><div class="f" style="width:39%;background:var(--red)"></div></div></div>
+ </div></div>
+<div class="grid">
+ <div class="card"><h2>Решение на месяц</h2>
+  <div class="chips"><span class="sc">осторожно</span><span class="sc on">публично</span><span class="sc">жёстко</span><span class="sc">системно</span><span class="sc">антикризисно</span></div>
+  <button class="btn">▶ Сохранить ход</button></div>
+ <div class="card"><h2>Гонка за пост</h2>
+  <div class="lead"><span class="rk">1</span><span class="nm">Безопасность<span class="tg">бот</span></span><span class="cap up">+34</span></div>
+  <div class="lead"><span class="rk">2</span><span class="nm">Экономика</span><span class="cap up">+27</span></div>
+  <div class="lead me"><span class="rk">3</span><span class="nm">Цифра ◀ вы</span><span class="cap up">+18</span></div>
+  <div class="lead"><span class="rk">4</span><span class="nm">Экология<span class="tg">бот</span></span><span class="cap dn">−6</span></div></div>
+</div></div></body></html>

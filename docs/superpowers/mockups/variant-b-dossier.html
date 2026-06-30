@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B — Бюрократический хаос</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=PT+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#211d17;--paper:#e7dcc2;--paper2:#ded2b3;--ink:#241f17;--muted:#6b5f48;
+ --stamp:#b5392b;--ok:#3f7a44;--disp:'Oswald',sans-serif;--mono:'PT Mono',monospace;}
+*{margin:0;box-sizing:border-box}
+body{background:
+  repeating-linear-gradient(45deg,#241f18 0 22px,#221d16 22px 44px);color:var(--ink);font-family:var(--mono);padding:0 0 40px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.bar{display:flex;align-items:center;gap:14px;height:70px;color:var(--paper)}
+.logo{font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:2px;text-transform:uppercase}
+.logo b{color:var(--stamp)}
+.sp{flex:1}
+.stamp{font-family:var(--disp);font-weight:700;text-transform:uppercase;color:var(--stamp);border:3px solid var(--stamp);padding:4px 12px;border-radius:3px;transform:rotate(-4deg);letter-spacing:2px;font-size:15px;opacity:.92}
+.chip{font-family:var(--mono);font-size:12px;color:var(--paper);border:1px solid #5a4f3a;padding:6px 11px}
+.sheet{background:var(--paper);margin-top:10px;padding:20px 22px;box-shadow:6px 8px 0 rgba(0,0,0,.45);position:relative}
+.sheet::before{content:"ДЕЛО № МХ-12 · ГРИФ: ХАОС";position:absolute;top:10px;right:18px;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:1px}
+.hdrow{display:flex;gap:18px;align-items:flex-start}
+.photo{width:340px;height:200px;flex:none;background:url(city.png) center/cover;border:6px solid #fff;box-shadow:2px 3px 8px rgba(0,0,0,.4);transform:rotate(-1.5deg);position:relative}
+.photo .cap{position:absolute;bottom:-26px;left:6px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.about h1{font-family:var(--disp);font-weight:700;font-size:38px;text-transform:uppercase;letter-spacing:1px;border-bottom:3px double var(--ink);padding-bottom:4px}
+.about .st{margin-top:8px;font-family:var(--disp);font-weight:600;color:var(--stamp);text-transform:uppercase;letter-spacing:1px}
+.about p{margin-top:8px;font-size:13px;color:#3a3225;max-width:42ch;line-height:1.55}
+.met{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.met div{border:1px solid #b8a980;padding:6px 9px;background:var(--paper2)}
+.met .k{font-size:11px;color:var(--muted);text-transform:uppercase}
+.met .v{font-family:var(--disp);font-weight:700;font-size:20px}
+.met .bad{color:var(--stamp)}.met .ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.folder{background:var(--paper);padding:16px 18px;box-shadow:4px 6px 0 rgba(0,0,0,.4)}
+.folder h2{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:1px;font-size:18px;border-bottom:2px solid var(--ink);padding-bottom:5px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dotted #b8a980;font-size:13px}
+.row .rk{color:var(--muted)}.row b{font-family:var(--disp);font-weight:700}
+.tag{font-family:var(--mono);font-size:10px;border:1px solid var(--muted);padding:0 5px;margin-left:6px;text-transform:uppercase}
+.btn{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:1px;background:var(--stamp);color:var(--paper);border:0;padding:11px 20px;cursor:pointer;margin-top:12px;box-shadow:3px 3px 0 #7a2418}
+.sc{font-family:var(--mono);font-size:12px;border:1px solid var(--ink);padding:5px 9px;display:inline-block;margin:0 5px 6px 0}
+.sc.on{background:var(--ink);color:var(--paper)}
+</style></head><body><div class="wrap">
+<div class="bar"><span class="logo">Министерство <b>хаоса</b></span><span class="sp"></span>
+<span class="chip">МЕСЯЦ 03/12</span><span class="stamp">Напряжение</span></div>
+<div class="sheet"><div class="hdrow">
+ <div class="photo"><div class="cap">рис. 1 — столица, аэросъёмка</div></div>
+ <div class="about"><h1>Вымышляндия</h1><div class="st">▸ статус: управляемое напряжение</div>
+  <p>Бизнес жалуется на нестабильность правил. Граждане не верят в реформы. В больницах очереди.</p>
+  <div class="met">
+   <div><div class="k">Экономика</div><div class="v">52</div></div>
+   <div><div class="k">Доверие</div><div class="v bad">46</div></div>
+   <div><div class="k">Безопас.</div><div class="v ok">57</div></div>
+   <div><div class="k">Инфра</div><div class="v bad">42</div></div>
+   <div><div class="k">Экология</div><div class="v bad">39</div></div>
+   <div><div class="k">Управл.</div><div class="v">48</div></div>
+  </div></div></div></div>
+<div class="grid">
+ <div class="folder"><h2>Решение на месяц</h2>
+  <span class="sc">осторожно</span><span class="sc on">публично</span><span class="sc">жёстко</span><span class="sc">антикризисно</span>
+  <div><button class="btn">▣ Завизировать ход</button></div></div>
+ <div class="folder"><h2>Гонка за пост</h2>
+  <div class="row"><span><span class="rk">1.</span> Безопасность<span class="tag">бот</span></span><b style="color:var(--ok)">+34</b></div>
+  <div class="row"><span><span class="rk">2.</span> Экономика</span><b style="color:var(--ok)">+27</b></div>
+  <div class="row"><span><span class="rk">3.</span> Цифра ◀ вы</span><b style="color:var(--ok)">+18</b></div>
+  <div class="row"><span><span class="rk">4.</span> Экология<span class="tag">бот</span></span><b style="color:var(--stamp)">−6</b></div></div>
+</div></div></body></html>

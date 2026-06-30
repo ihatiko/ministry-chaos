@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A — Voxel Game HUD</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#181430;--card:#2a2356;--edge:#181030;--ink:#f6f3ff;--muted:#bcb4e6;
+ --amber:#ffb43e;--blue:#5a9bf0;--red:#ff6b7a;--green:#5fd08a;--purple:#c07bf0;
+ --disp:'Rubik',sans-serif;--body:'Nunito',sans-serif;}
+*{margin:0;box-sizing:border-box}body{background:
+  radial-gradient(120% 80% at 80% -10%, #3a2d6e 0%, #1f1944 40%, #141029 100%);color:var(--ink);font-family:var(--body);padding-bottom:40px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.bar{display:flex;align-items:center;gap:14px;height:66px}
+.logo{font-family:var(--disp);font-weight:900;font-size:22px;letter-spacing:-.5px;text-transform:uppercase}
+.logo b{color:var(--amber);text-shadow:0 3px 0 #b9791f}
+.tag{font-family:var(--disp);font-weight:700;font-size:11px;background:var(--blue);color:#0c1430;padding:3px 9px;border-radius:8px;box-shadow:0 3px 0 #2f5f9e;margin-left:8px}
+.sp{flex:1}
+.chip{font-family:var(--disp);font-weight:700;font-size:13px;background:var(--card);border-radius:11px;padding:8px 13px;box-shadow:0 4px 0 var(--edge)}
+.pill{font-family:var(--disp);font-weight:900;font-size:13px;background:var(--amber);color:#3a2600;padding:8px 14px;border-radius:11px;box-shadow:0 4px 0 #b9791f;text-transform:uppercase}
+.hero{margin-top:14px;border-radius:22px;overflow:hidden;box-shadow:0 8px 0 var(--edge),0 18px 40px rgba(0,0,0,.5);position:relative;height:300px;background:url(city.png) center/cover}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,16,40,.1),rgba(20,16,40,.85))}
+.hero-c{position:absolute;left:26px;top:22px}
+.hero-c h1{font-family:var(--disp);font-weight:900;font-size:46px;letter-spacing:-1px;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+.hero-c p{color:#e8e2ff;margin-top:4px;font-weight:700;max-width:40ch;text-shadow:0 2px 6px #000}
+.metrics{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:14px}
+.met{flex:1;background:rgba(24,16,48,.78);border-radius:13px;padding:9px 11px;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.met .k{font-size:11px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.met .k b{font-family:var(--disp);font-weight:900;color:var(--ink);font-size:15px}
+.met .t{height:7px;border-radius:4px;background:#1a1438;margin-top:6px;overflow:hidden}
+.met .f{height:100%;border-radius:4px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:20px}
+.card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 6px 0 var(--edge)}
+.card h2{font-family:var(--disp);font-weight:900;font-size:20px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.sc{font-family:var(--disp);font-weight:700;font-size:13px;padding:8px 13px;border-radius:11px;background:#332a63;color:var(--muted);box-shadow:0 3px 0 #1d1742}
+.sc.on{background:var(--amber);color:#3a2600;box-shadow:0 3px 0 #b9791f}
+.btn{font-family:var(--disp);font-weight:900;font-size:15px;border:0;padding:13px 22px;border-radius:13px;background:var(--green);color:#06301a;box-shadow:0 5px 0 #2f8a57;cursor:pointer;margin-top:16px;text-transform:uppercase}
+.lead{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;margin-bottom:5px;background:#251f4c}
+.lead.me{background:#3a2f6e;box-shadow:inset 0 0 0 2px var(--amber)}
+.lead .rk{font-family:var(--disp);font-weight:900;color:var(--amber)}
+.lead .nm{font-weight:700;font-size:14px}
+.lead .tg{font-size:10px;font-weight:800;background:var(--blue);color:#0c1430;border-radius:6px;padding:1px 6px;margin-left:6px}
+.lead .cap{font-family:var(--disp);font-weight:900}.up{color:var(--green)}.dn{color:var(--red)}
+</style></head><body><div class="wrap">
+<div class="bar"><span class="logo">Министерство <b>хаоса</b><span class="tag">МИНИСТР</span></span><span class="sp"></span>
+<span class="chip">Месяц 03 / 12</span><span class="pill">⚡ Напряжение</span></div>
+<div class="hero"><div class="hero-grad"></div>
+ <div class="hero-c"><h1>Вымышляндия</h1><p>Город на нервах: очереди растут, над промзоной — смог.</p></div>
+ <div class="metrics">
+  <div class="met"><div class="k">Эконом<b>52</b></div><div class="t"><div class="f" style="width:52%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Доверие<b>46</b></div><div class="t"><div class="f" style="width:46%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Жизнь<b>50</b></div><div class="t"><div class="f" style="width:50%;background:var(--amber)"></div></div></div>
+  <div class="met"><div class="k">Безоп<b>57</b></div><div class="t"><div class="f" style="width:57%;background:var(--green)"></div></div></div>
+  <div class="met"><div class="k">Инфра<b>42</b></div><div class="t"><div class="f" style="width:42%;background:var(--red)"></div></div></div>
+  <div class="met"><div class="k">Эколог<b>39</b></div><div class="t"><div class="f" style="width:39%;background:var(--red)"></div></div></div>
+ </div></div>
+<div class="grid">
+ <div class="card"><h2>Решение на месяц</h2>
+  <div class="chips"><span class="sc">осторожно</span><span class="sc on">публично</span><span class="sc">жёстко</span><span class="sc">системно</span><span class="sc">антикризисно</span></div>
+  <button class="btn">💾 Сохранить ход</button></div>
+ <div class="card"><h2>Гонка за пост</h2>
+  <div class="lead"><span class="rk">1</span><span class="nm">Безопасность<span class="tg">бот</span></span><span class="cap up">+34</span></div>
+  <div class="lead"><span class="rk">2</span><span class="nm">Экономика</span><span class="cap up">+27</span></div>
+  <div class="lead me"><span class="rk">3</span><span class="nm">Цифра <b>вы</b></span><span class="cap up">+18</span></div>
+  <div class="lead"><span class="rk">4</span><span class="nm">Экология<span class="tg">бот</span></span><span class="cap dn">−6</span></div></div>
+</div></div></body></html>
