@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import type { AdminRoundView, GameStateDTO } from "@moc/shared";
+import type { AdminRoundView, FinalReport, GameStateDTO, HistoryEntry } from "@moc/shared";
 import { COUNTRY_METRIC_KEYS } from "@moc/shared";
 import { api, ApiError } from "../../shared/api/client.js";
 import {
@@ -8,6 +8,8 @@ import {
   resolveMood,
 } from "../../shared/country-status.js";
 import { Card, Leaderboard, MetricBar, StatPill } from "../../shared/ui/index.js";
+import { HistoryTimeline } from "../history/HistoryTimeline.js";
+import { FinalReportPanel } from "../final/FinalReportPanel.js";
 import { RoundSubmissions } from "./RoundSubmissions.js";
 import { LogsPanel } from "./LogsPanel.js";
 import { ConfirmModal } from "./ConfirmModal.js";
@@ -35,7 +37,9 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
   const [processError, setProcessError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
-  const [finalizeSoon, setFinalizeSoon] = useState(false);
+  const [finalizing, setFinalizing] = useState(false);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   const loadRound = useCallback(async () => {
     setRoundLoading(true);
@@ -48,9 +52,18 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
     }
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      setHistory(await api<HistoryEntry[]>("/history"));
+    } catch {
+      // История — не критична для пульта; молча оставляем прежнее состояние.
+    }
+  }, []);
+
   useEffect(() => {
     void loadRound();
-  }, [loadRound]);
+    void loadHistory();
+  }, [loadRound, loadHistory]);
 
   async function handleProcess() {
     setProcessing(true);
@@ -90,6 +103,23 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
     }
   }
 
+  async function handleFinalize() {
+    setFinalizing(true);
+    setFinalizeError(null);
+    try {
+      await api<{ report: FinalReport }>("/admin/finalize", { method: "POST" });
+      // Успех: игра переходит в finalized — перезагружаем, чтобы показать отчёт.
+      await onReload();
+    } catch (err) {
+      // 409 (раунд не готов), 422 (невалидный ответ модели), 502 (сеть/ключ) — даём повторить.
+      setFinalizeError(
+        err instanceof ApiError ? err.message : "Не удалось финализировать игру.",
+      );
+    } finally {
+      setFinalizing(false);
+    }
+  }
+
   const roundNumber = game.round.number;
   const roundStatus = game.round.status;
   const monthLabel =
@@ -97,8 +127,11 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
       ? "Сетап"
       : `Месяц ${String(roundNumber).padStart(2, "0")} / 12`;
   const tone = moodTone(resolveMood(game.country.status));
-  // Финализация доступна только после обработки 12-го раунда (этап 6 — заглушка).
-  const canFinalize = roundNumber >= 12 && roundStatus === "processed";
+  // Финализация доступна только после обработки 12-го раунда и пока игра идёт.
+  const canFinalize =
+    roundNumber >= 12 &&
+    roundStatus === "processed" &&
+    game.gameStatus === "in_progress";
   // Обработка недоступна, пока раунд уже обработан и нового нет (финал партии).
   const processDisabled = processing || roundStatus === "processed";
   const botMinistryIds = new Set(
@@ -107,6 +140,8 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
 
   return (
     <div className="host__wrap">
+      {game.gameStatus === "finalized" && <FinalReportPanel game={game} />}
+
       {/* HERO: воксель-город + наложение */}
       <div className="host__hero">
         <div className="host__city">
@@ -211,15 +246,30 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
                 <button
                   type="button"
                   className="btn btn--primary"
-                  onClick={() => setFinalizeSoon(true)}
+                  onClick={() => void handleFinalize()}
+                  disabled={finalizing}
                 >
-                  Финализировать игру
+                  {finalizing ? "Подводим итоги…" : "Финализировать игру"}
                 </button>
-                {finalizeSoon && (
-                  <span className="control__soon">
-                    Финал и определение премьер-министра — скоро (этап 6).
-                  </span>
-                )}
+                <span className="control__soon">
+                  Игровой мастер определит премьер-министра и разберёт год — это
+                  может занять минуту.
+                </span>
+              </div>
+            )}
+
+            {finalizeError && (
+              <div className="control__error" role="alert">
+                <h4>Финализация не удалась</h4>
+                <p>{finalizeError}</p>
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  onClick={() => void handleFinalize()}
+                  disabled={finalizing}
+                >
+                  {finalizing ? "Подводим итоги…" : "Повторить"}
+                </button>
               </div>
             )}
           </Card>
@@ -234,6 +284,10 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
               ownMinisterId={null}
               botMinistryIds={botMinistryIds}
             />
+          </Card>
+
+          <Card title="История года">
+            <HistoryTimeline entries={history} ministries={game.ministries} />
           </Card>
 
           <LogsPanel />

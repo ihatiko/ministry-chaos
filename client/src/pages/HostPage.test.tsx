@@ -46,9 +46,10 @@ function route(handlers: Record<string, Handler>) {
 }
 
 function called(method: string, path: string): boolean {
-  return apiMock.mock.calls.some(([p, o]: [string, RequestInit?]) => {
+  return apiMock.mock.calls.some((call: unknown[]) => {
+    const [p, o] = call as [string, RequestInit?];
     const m = (o?.method ?? "GET").toUpperCase();
-    return m === method && (p as string).split("?")[0] === path;
+    return m === method && p.split("?")[0] === path;
   });
 }
 
@@ -158,6 +159,7 @@ describe("HostPage — фаза in_progress (пульт)", () => {
       "GET /game": () => makeGameState(),
       "GET /admin/round": () => makeRoundView(),
       "GET /admin/logs": () => ({ logs: makeLogs() }),
+      "GET /history": () => [],
       ...extra,
     });
   }
@@ -220,8 +222,17 @@ describe("HostPage — фаза in_progress (пульт)", () => {
     expect(screen.getByText("bot-decision")).toBeInTheDocument();
   });
 
-  it("финализация — заглушка: видна после 12-го раунда, API не вызывает", async () => {
-    const user = userEvent.setup();
+  it("«Финализировать» скрыта, пока 12-й раунд не обработан", async () => {
+    baseRoutes(); // round 3, collecting
+    renderHost();
+    await screen.findByText("Управление раундом");
+
+    expect(
+      screen.queryByRole("button", { name: "Финализировать игру" }),
+    ).not.toBeInTheDocument();
+  });
+
+  function finalRoutes(extra: Record<string, Handler> = {}) {
     route({
       "GET /game": () => ({
         ...makeGameState(),
@@ -229,16 +240,52 @@ describe("HostPage — фаза in_progress (пульт)", () => {
       }),
       "GET /admin/round": () => makeRoundView(),
       "GET /admin/logs": () => ({ logs: makeLogs() }),
+      "GET /history": () => [],
+      ...extra,
+    });
+  }
+
+  it("«Финализировать» активна после 12-го раунда и вызывает POST finalize", async () => {
+    const user = userEvent.setup();
+    finalRoutes({
+      "POST /admin/finalize": () => ({
+        report: {
+          countryOutcome: "стабильность",
+          primeMinister: { ministryId: "digital", reason: "ок" },
+          mostUsefulMinister: { ministryId: "digital", reason: "ок" },
+          mostDangerousMinister: { ministryId: "security", reason: "ок" },
+          chaosSource: { ministryId: "ecology", reason: "ок" },
+          bestCrisisManager: { ministryId: "finance", reason: "ок" },
+          yearReview: "Год ровный.",
+        },
+      }),
     });
     renderHost();
     await screen.findByText("Управление раундом");
 
     const finalize = await screen.findByRole("button", { name: "Финализировать игру" });
     await user.click(finalize);
-    expect(await screen.findByText(/скоро \(этап 6\)/)).toBeInTheDocument();
-    // никакого обращения к API финализации
-    expect(
-      apiMock.mock.calls.some(([p]: [string]) => (p as string).includes("finaliz")),
-    ).toBe(false);
+    await waitFor(() => expect(called("POST", "/admin/finalize")).toBe(true));
+  });
+
+  it("ошибка финализации показывает сообщение и «Повторить»", async () => {
+    const user = userEvent.setup();
+    finalRoutes({
+      "POST /admin/finalize": () => {
+        throw new ApiError(422, "Модель вернула невалидный финальный отчёт", {
+          retriable: true,
+        });
+      },
+    });
+    renderHost();
+    await screen.findByText("Управление раундом");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Финализировать игру" }),
+    );
+    await waitFor(() => expect(called("POST", "/admin/finalize")).toBe(true));
+    expect(await screen.findByText("Финализация не удалась")).toBeInTheDocument();
+    expect(screen.getByText(/невалидный финальный отчёт/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Повторить" })).toBeInTheDocument();
   });
 });
