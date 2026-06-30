@@ -10,7 +10,10 @@ export function computeCountryStatus(
   const avg =
     COUNTRY_METRIC_KEYS.reduce((sum, k) => sum + (metrics[k] ?? 0), 0) /
     COUNTRY_METRIC_KEYS.length;
-  const penalty = Math.min(12, Math.max(0, activeProblemsCount) * 1.5);
+  // Штраф только за проблемы СВЕРХ базового уровня (4 «из коробки» — это фон, не
+  // кризис). Так пересчёт без ухудшения не роняет статус на ровном месте.
+  const BASE_PROBLEMS = 4;
+  const penalty = Math.min(12, Math.max(0, activeProblemsCount - BASE_PROBLEMS) * 2);
   const score = avg - penalty;
 
   if (score >= 78) return "процветание";

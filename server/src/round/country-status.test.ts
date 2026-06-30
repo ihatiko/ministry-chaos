@@ -32,27 +32,28 @@ describe("computeCountryStatus — бакеты по среднему", () => {
   });
 });
 
-describe("computeCountryStatus — штраф за кризисы", () => {
-  it("проблемы снижают score (cap 12 при ≥8 проблемах)", () => {
-    // avg 50, 8 проблем → штраф min(12, 12)=12 → score 38 → управляемый кризис
-    expect(computeCountryStatus(flat(50), 8)).toBe("управляемый кризис");
-    // cap: 20 проблем тоже даёт штраф 12 (не больше), score 38
-    expect(computeCountryStatus(flat(50), 20)).toBe("управляемый кризис");
+describe("computeCountryStatus — штраф за кризисы сверх базы", () => {
+  it("штраф только за проблемы сверх 4 базовых, cap 12", () => {
+    // avg 50, 10 проблем → штраф min(12, (10-4)*2=12)=12 → score 38 → управляемый кризис
+    expect(computeCountryStatus(flat(50), 10)).toBe("управляемый кризис");
+    // cap: 30 проблем тоже даёт штраф 12 (не больше), score 38
+    expect(computeCountryStatus(flat(50), 30)).toBe("управляемый кризис");
+    // ровно 4 проблемы (базовый фон) → штраф 0, статус не проседает
+    expect(computeCountryStatus(flat(50), 4)).toBe("напряжение");
   });
 
   it("обрушенные метрики → коллапс", () => {
     expect(computeCountryStatus(flat(10), 4)).toBe("коллапс");
   });
 
-  it("сид-метрики (52/46/50/57/42/39/51/48) при 4 проблемах", () => {
+  it("сид-метрики (52/46/50/57/42/39/51/48) при 4 проблемах → напряжение", () => {
     const seed: CountryMetrics = {
       economy: 52, trust: 46, quality_of_life: 50, security: 57,
       infrastructure: 42, ecology: 39, international: 51, governance: 48,
     };
-    // avg 48.125 − штраф 6 = 42.125 → 'управляемый кризис' по заданной формуле.
-    // ВНИМАНИЕ: подсказка ведущего ждала 'напряжение' — расхождение вынесено в отчёт.
-    expect(computeCountryStatus(seed, 4)).toBe("управляемый кризис");
-    // Без штрафа (0 проблем) те же метрики дают 'напряжение' (score 48.125).
-    expect(computeCountryStatus(seed, 0)).toBe("напряжение");
+    // avg 48.125, 4 проблемы (базовый фон) → штраф 0 → score 48.125 → 'напряжение'
+    expect(computeCountryStatus(seed, 4)).toBe("напряжение");
+    // лишние проблемы сверх базы давят: 10 проблем → штраф 12 → score 36.125 → управляемый кризис
+    expect(computeCountryStatus(seed, 10)).toBe("управляемый кризис");
   });
 });
