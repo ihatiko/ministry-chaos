@@ -269,8 +269,10 @@ export function MinisterPage() {
 }
 
 function CountryStatusPill({ status }: { status: string }) {
+  // Цвет — по настроению (5 групп), но подпись — точный статус страны (6 уровней),
+  // чтобы «управляемый кризис» и «системный кризис» не сливались в «кризис».
   const tone = moodTone(resolveMood(status));
-  return <StatPill tone={tone.tone}>{tone.label}</StatPill>;
+  return <StatPill tone={tone.tone}>{status}</StatPill>;
 }
 
 function OwnMinistryCard({

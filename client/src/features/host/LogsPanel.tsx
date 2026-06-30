@@ -97,8 +97,14 @@ export function LogsPanel() {
                             <pre className="logs__pre logs__pre--err">{log.error}</pre>
                           </div>
                         )}
+                        {log.input && (
+                          <div>
+                            <h5>Входные данные</h5>
+                            <pre className="logs__pre">{log.input}</pre>
+                          </div>
+                        )}
                         <div>
-                          <h5>Запрос (итоговый промпт)</h5>
+                          <h5>Итоговый промпт</h5>
                           <pre className="logs__pre">
                             {log.finalPrompt ?? log.input ?? "—"}
                           </pre>

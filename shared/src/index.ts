@@ -240,7 +240,7 @@ export interface AdminSetupInput {
   }>;
 }
 
-// Сводка по текущему раунду для ведущего: кто из 12 министерств сдал решение
+// Сводка по текущему раунду для ведущего: кто из министерств сдал решение
 export interface AdminRoundView {
   roundNumber: number;
   roundStatus: RoundStatus | "setup";

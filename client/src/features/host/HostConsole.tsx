@@ -191,7 +191,7 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
         <div className="host__col">
           <Card title="Управление раундом">
             <div className="control__meta">
-              <StatPill tone={tone.tone}>{tone.label}</StatPill>
+              <StatPill tone={tone.tone}>{game.country.status}</StatPill>
               <span className="host__hint">
                 {monthLabel} ·{" "}
                 {roundStatus === "processed"
