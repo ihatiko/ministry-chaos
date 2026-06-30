@@ -18,15 +18,15 @@ describe("GET /api/game", () => {
     expect(res.status).toBe(401);
   });
 
-  it("министр (1111) → 200: страна, 12 министерств, лидерборд из 12 с нулевым капиталом, своё министерство", async () => {
+  it("министр (1111) → 200: страна, 8 министерств, лидерборд из 8 с нулевым капиталом, своё министерство", async () => {
     const a = app();
     const token = await tokenForPin(a, "1111");
     const res = await request(a).get("/api/game").set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.country.name).toBe("Вымышляндия");
     expect(res.body.country.status).toBe("напряжение");
-    expect(res.body.ministries).toHaveLength(12);
-    expect(res.body.leaderboard).toHaveLength(12);
+    expect(res.body.ministries).toHaveLength(8);
+    expect(res.body.leaderboard).toHaveLength(8);
     expect(res.body.leaderboard.every((e: { capital: number }) => e.capital === 0)).toBe(true);
     expect(res.body.gameStatus).toBe("setup");
     expect(res.body.round.status).toBe("setup");

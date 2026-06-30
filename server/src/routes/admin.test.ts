@@ -80,7 +80,7 @@ describe("admin — гард requireAdmin", () => {
 });
 
 describe("GET /api/admin/setup", () => {
-  it("возвращает страну и 12 министерств с именами/PIN/isBot", async () => {
+  it("возвращает страну и 8 министерств с именами/PIN/isBot", async () => {
     const { app } = makeFullApp();
     const token = await tokenForPin(app, "0000");
     const res = await request(app)
@@ -89,7 +89,7 @@ describe("GET /api/admin/setup", () => {
     expect(res.status).toBe(200);
     const view = res.body as AdminSetupView;
     expect(view.countryName).toBeTruthy();
-    expect(view.ministries).toHaveLength(12);
+    expect(view.ministries).toHaveLength(8);
     for (const m of view.ministries) {
       expect(m.name).toBeTruthy();
       expect(m.pin).toBeTruthy();
@@ -340,7 +340,7 @@ describe("GET /api/admin/round", () => {
     expect(res.status).toBe(200);
     const view = res.body as AdminRoundView;
     expect(view.roundNumber).toBe(1);
-    expect(view.submissions).toHaveLength(12);
+    expect(view.submissions).toHaveLength(8);
     const digital = view.submissions.find((s) => s.ministryId === "digital")!;
     expect(digital.submitted).toBe(true);
     expect(digital.decision?.action).toBe("Действие цифры подлиннее.");

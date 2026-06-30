@@ -117,7 +117,7 @@ export function createAdminRouter(
   // Все эндпоинты ведущего закрыты авторизацией и ролью admin.
   router.use(requireAuth(config.jwtSecret), requireAdmin());
 
-  // Текущая конфигурация игры (страна + 12 министерств с именами/PIN)
+  // Текущая конфигурация игры (страна + 8 министерств с именами/PIN)
   router.get("/setup", (_req, res) => {
     res.json(buildSetupView(db));
   });
@@ -242,7 +242,7 @@ export function createAdminRouter(
     res.json({ ok: true, gameStatus: "setup" });
   });
 
-  // Сводка текущего раунда: кто из 12 министерств сдал решение
+  // Сводка текущего раунда: кто из 8 министерств сдал решение
   router.get("/round", (_req, res) => {
     const { gameStatus, currentRound } = getGame(db);
     const roundStatus =

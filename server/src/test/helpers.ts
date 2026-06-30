@@ -46,8 +46,8 @@ export function makeTestDb(): ReturnType<typeof openDb> {
   return db;
 }
 
-// Полный боевой сид (config/seed.json): 12 министерств + 12 министров + ведущий.
-// Нужен тестам состояния (карта города, лидерборд на 12 строк).
+// Полный боевой сид (config/seed.json): 8 министерств + 8 министров + ведущий.
+// Нужен тестам состояния (карта города, лидерборд на 8 строк).
 export function loadFullSeed(): SeedData {
   const here = dirname(fileURLToPath(import.meta.url));
   const path = resolve(here, "../../../config/seed.json");
