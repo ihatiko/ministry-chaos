@@ -1,0 +1,116 @@
+// Роли и базовые перечисления
+export type Role = "minister" | "admin";
+
+export type GameStatus = "setup" | "in_progress" | "finalized";
+
+export type RoundStatus = "collecting" | "ready" | "processing" | "processed";
+
+export const EXECUTION_STYLES = [
+  "осторожно", "быстро", "жёстко", "публично", "тихо",
+  "системно", "популистски", "экспериментально", "антикризисно",
+] as const;
+export type ExecutionStyle = (typeof EXECUTION_STYLES)[number];
+
+// Показатели страны (0..100)
+export const COUNTRY_METRIC_KEYS = [
+  "economy", "trust", "quality_of_life", "security",
+  "infrastructure", "ecology", "international", "governance",
+] as const;
+export type CountryMetricKey = (typeof COUNTRY_METRIC_KEYS)[number];
+export type CountryMetrics = Record<CountryMetricKey, number>;
+
+export interface Problem {
+  id: string;
+  text: string;
+}
+
+// Пользователи и министерства
+export interface User {
+  id: string;
+  name: string;
+  pin: string;
+  role: Role;
+  ministryId: string | null;
+}
+
+export interface MinistryState {
+  metrics: Record<string, number>;
+  strengths: string[];
+  problems: Problem[];
+  reputation: number;
+  influence: number;
+  visibility: number;
+  summary: string;
+}
+
+export interface Ministry {
+  id: string;
+  name: string;
+  description: string;
+  playerId: string | null;
+  isBot: boolean;
+  state: MinistryState;
+}
+
+export interface CountryState {
+  name: string;
+  status: string;
+  summary: string;
+  metrics: CountryMetrics;
+  problems: Problem[];
+  events: string[];
+}
+
+// Решение министра
+export interface Decision {
+  roundNumber: number;
+  ministerId: string;
+  mainProblem: string;
+  action: string;
+  style: ExecutionStyle;
+  successCriteria: string;
+  risk: string;
+  publicExplanation: string;
+  submittedAt: string;
+}
+
+// Контракт ответа модели после раунда (round-result.schema.md)
+export interface RoundResult {
+  monthSummary: string;
+  countryChanges: Partial<CountryMetrics>;
+  ministryChanges: Record<string, {
+    metrics?: Record<string, number>;
+    reputation?: number;
+    influence?: number;
+    visibility?: number;
+    summary?: string;
+    newProblems?: Problem[];
+    resolvedProblemIds?: string[];
+  }>;
+  newCountryProblems: Problem[];
+  resolvedCountryProblems: string[];
+  externalEvent: string;
+  politicalCapitalChanges: Record<string, number>;
+  rating: Array<{ ministerId: string; note: string }>;
+  hiddenConsequences: string[];
+}
+
+// Стартовые данные (config/seed.json)
+export interface SeedData {
+  country: {
+    name: string;
+    status: string;
+    summary: string;
+    metrics: CountryMetrics;
+    problems: Problem[];
+  };
+  ministries: Array<{
+    id: string;
+    name: string;
+    description: string;
+    metrics: Record<string, number>;
+    strengths: string[];
+    problems: Problem[];
+  }>;
+  users: User[];
+}
