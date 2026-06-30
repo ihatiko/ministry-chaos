@@ -25,7 +25,8 @@ if (hasGame.c === 0) {
   console.log("База засеяна стартовыми данными");
 }
 
-const app = createApp();
+const clientDir = resolve(__dirname, "../../client/dist");
+const app = createApp({ clientDir });
 app.listen(config.port, () => {
   console.log(`Сервер слушает порт ${config.port}`);
 });
