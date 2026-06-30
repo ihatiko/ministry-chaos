@@ -3,8 +3,19 @@ import {
   BOT_DECISION_SCHEMA_DOC,
   buildRepairMessages,
   parseBotDecision,
+  parseFinalReport,
   parseRoundResult,
 } from "./schemas.js";
+
+const VALID_FINAL = {
+  countryOutcome: "успех",
+  primeMinister: { ministryId: "digital", reason: "вытащил страну" },
+  mostUsefulMinister: { ministryId: "digital", reason: "польза" },
+  mostDangerousMinister: { ministryId: "health", reason: "опасность" },
+  chaosSource: { ministryId: "health", reason: "хаос" },
+  bestCrisisManager: { ministryId: "digital", reason: "кризис-менеджмент" },
+  yearReview: "Год был тяжёлым, но страна устояла.",
+};
 
 const VALID_ROUND = JSON.stringify({
   monthSummary: "Месяц прошёл напряжённо.",
@@ -64,6 +75,56 @@ describe("BotDecisionSchema", () => {
         publicExplanation: "p",
       }),
     );
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe("FinalReportSchema", () => {
+  it("валидный финальный отчёт парсится, primeMinister по умолчанию null", () => {
+    const r = parseFinalReport(JSON.stringify(VALID_FINAL));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.countryOutcome).toBe("успех");
+      expect(r.value.primeMinister?.ministryId).toBe("digital");
+    }
+  });
+
+  it("отчёт без премьера (коллапс) с объяснением парсится", () => {
+    const r = parseFinalReport(
+      JSON.stringify({
+        ...VALID_FINAL,
+        countryOutcome: "коллапс",
+        primeMinister: null,
+        collapseExplanation: {
+          whyNoWinner: "никто не справился",
+          mainCulprit: "health",
+          whoTriedToSave: "digital",
+          lesson: "координация важнее амбиций",
+        },
+      }),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.value.primeMinister).toBeNull();
+      expect(r.value.collapseExplanation?.lesson).toBeTruthy();
+    }
+  });
+
+  it("опущенный primeMinister допускается (получает null)", () => {
+    const { primeMinister: _omit, ...withoutPm } = VALID_FINAL;
+    const r = parseFinalReport(JSON.stringify(withoutPm));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.primeMinister).toBeNull();
+  });
+
+  it("недопустимый countryOutcome → ошибка", () => {
+    const r = parseFinalReport(JSON.stringify({ ...VALID_FINAL, countryOutcome: "победа" }));
+    expect(r.ok).toBe(false);
+  });
+
+  it("без обязательного yearReview → ошибка", () => {
+    const { yearReview: _omit, ...withoutReview } = VALID_FINAL;
+    const r = parseFinalReport(JSON.stringify(withoutReview));
     expect(r.ok).toBe(false);
   });
 });

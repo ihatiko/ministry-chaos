@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EXECUTION_STYLES } from "@moc/shared";
-import type { DecisionInput, RoundResult } from "@moc/shared";
+import type { DecisionInput, FinalReport, RoundResult } from "@moc/shared";
 import type { LlmMessage } from "./provider.js";
 
 // --- Схемы ответов модели ---
@@ -45,6 +45,36 @@ export const BotDecisionSchema = z.object({
   publicExplanation: z.string().min(1),
 });
 
+// Награда/антинаграда министерству — ссылка по ministryId + обоснование.
+const MinisterAwardSchema = z.object({
+  ministryId: z.string().min(1),
+  reason: z.string().min(1),
+});
+
+// Финальный отчёт (final-report.schema.md). primeMinister допускает null (коллапс).
+// collapseExplanation необязателен; движок финализации сам обеспечивает инвариант
+// «коллапс ⇒ нет премьера + есть объяснение».
+export const FinalReportSchema = z.object({
+  countryOutcome: z.enum(["успех", "стабильность", "кризис", "коллапс"]),
+  primeMinister: z
+    .object({ ministryId: z.string().min(1), reason: z.string().min(1) })
+    .nullable()
+    .default(null),
+  mostUsefulMinister: MinisterAwardSchema,
+  mostDangerousMinister: MinisterAwardSchema,
+  chaosSource: MinisterAwardSchema,
+  bestCrisisManager: MinisterAwardSchema,
+  yearReview: z.string().min(1),
+  collapseExplanation: z
+    .object({
+      whyNoWinner: z.string().min(1),
+      mainCulprit: z.string().min(1),
+      whoTriedToSave: z.string().min(1),
+      lesson: z.string().min(1),
+    })
+    .optional(),
+});
+
 export type ParseResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: string };
@@ -70,6 +100,10 @@ export function parseRoundResult(raw: string): ParseResult<RoundResult> {
 
 export function parseBotDecision(raw: string): ParseResult<DecisionInput> {
   return safeParse(BotDecisionSchema, raw) as ParseResult<DecisionInput>;
+}
+
+export function parseFinalReport(raw: string): ParseResult<FinalReport> {
+  return safeParse(FinalReportSchema, raw) as ParseResult<FinalReport>;
 }
 
 // Сообщения для одной авто-попытки repair: отдаём модели её сырой ответ + схему +
