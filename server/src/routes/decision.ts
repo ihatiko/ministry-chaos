@@ -5,7 +5,11 @@ import type { DecisionInput, ExecutionStyle } from "@moc/shared";
 import type { AppConfig } from "../config.js";
 import { requireAuth } from "../auth/middleware.js";
 import { getGame, getRoundStatus } from "../game/game-repo.js";
-import { getDecision, upsertDecision } from "../game/decision-repo.js";
+import {
+  getDecision,
+  recomputeRoundReadiness,
+  upsertDecision,
+} from "../game/decision-repo.js";
 
 // Пять текстовых полей решения (стиль валидируется отдельно — это чип-выбор).
 const TEXT_FIELDS: Array<{ key: keyof DecisionInput; label: string }> = [
@@ -118,6 +122,8 @@ export function createDecisionRouter(
     }
 
     const decision = upsertDecision(db, currentRound, user.ministryId, input);
+    // §6.2: если все живые министры сдали — раунд переходит в «готов к обработке».
+    recomputeRoundReadiness(db, currentRound);
     res.status(200).json({ decision });
   });
 

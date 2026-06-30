@@ -4,6 +4,7 @@ import { makeTestDb } from "../test/helpers.js";
 import {
   getDecision,
   getDecisionsForRound,
+  recomputeRoundReadiness,
   upsertDecision,
 } from "./decision-repo.js";
 
@@ -62,5 +63,28 @@ describe("decision-repo", () => {
     const round1 = getDecisionsForRound(db, 1);
     expect(round1).toHaveLength(2);
     expect(round1.map((d) => d.ministerId).sort()).toEqual(["digital", "health"]);
+  });
+
+  it("§6.2: раунд переходит в 'ready', когда все живые министры сдали", () => {
+    const db = makeTestDb();
+    db.prepare("INSERT INTO rounds (round_number, status) VALUES (1, 'collecting')").run();
+    // оставляем живыми только digital и health, остальные — боты (не считаются)
+    db.prepare("UPDATE ministries SET is_bot = 1").run();
+    db.prepare("UPDATE ministries SET is_bot = 0 WHERE id IN ('digital','health')").run();
+    const status = () =>
+      (db.prepare("SELECT status FROM rounds WHERE round_number=1").get() as { status: string }).status;
+
+    upsertDecision(db, 1, "digital", INPUT);
+    recomputeRoundReadiness(db, 1);
+    expect(status()).toBe("collecting"); // health ещё не сдал
+
+    upsertDecision(db, 1, "health", INPUT);
+    recomputeRoundReadiness(db, 1);
+    expect(status()).toBe("ready"); // все живые сдали
+
+    // обработанный раунд не возвращается в collecting/ready
+    db.prepare("UPDATE rounds SET status='processed' WHERE round_number=1").run();
+    recomputeRoundReadiness(db, 1);
+    expect(status()).toBe("processed");
   });
 });

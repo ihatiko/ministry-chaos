@@ -94,3 +94,34 @@ export function upsertDecision(
   );
   return getDecision(db, roundNumber, ministerId)!;
 }
+
+/**
+ * §6.2: раунд готов к обработке, когда ВСЕ живые министры (is_bot=0) сдали решение.
+ * Переводит текущий раунд collecting↔ready; не трогает processing/processed.
+ * Боты не сдают через UI — их ходы генерируются при обработке, поэтому в расчёт не входят.
+ */
+export function recomputeRoundReadiness(
+  db: Database.Database,
+  roundNumber: number,
+): void {
+  const cur = db
+    .prepare("SELECT status FROM rounds WHERE round_number = ?")
+    .get(roundNumber) as { status: string } | undefined;
+  if (!cur || cur.status === "processed" || cur.status === "processing") return;
+
+  const live = db
+    .prepare("SELECT id FROM ministries WHERE is_bot = 0")
+    .all() as { id: string }[];
+  const submitted = new Set(
+    (
+      db
+        .prepare("SELECT ministry_id FROM decisions WHERE round_number = ?")
+        .all(roundNumber) as { ministry_id: string }[]
+    ).map((r) => r.ministry_id),
+  );
+  const allIn = live.length > 0 && live.every((m) => submitted.has(m.id));
+  db.prepare("UPDATE rounds SET status = ? WHERE round_number = ?").run(
+    allIn ? "ready" : "collecting",
+    roundNumber,
+  );
+}
