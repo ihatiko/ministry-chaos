@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 import { openDb } from "../db/connection.js";
 import { migrate } from "../db/migrate.js";
 import { seedDatabase } from "../seed.js";
@@ -40,5 +43,20 @@ export function makeTestDb(): ReturnType<typeof openDb> {
   const db = openDb(":memory:");
   migrate(db);
   seedDatabase(db, TEST_SEED);
+  return db;
+}
+
+// Полный боевой сид (config/seed.json): 12 министерств + 12 министров + ведущий.
+// Нужен тестам состояния (карта города, лидерборд на 12 строк).
+export function loadFullSeed(): SeedData {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const path = resolve(here, "../../../config/seed.json");
+  return JSON.parse(readFileSync(path, "utf-8")) as SeedData;
+}
+
+export function makeFullSeedDb(): ReturnType<typeof openDb> {
+  const db = openDb(":memory:");
+  migrate(db);
+  seedDatabase(db, loadFullSeed());
   return db;
 }
