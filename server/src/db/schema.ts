@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS rounds (
 
 CREATE TABLE IF NOT EXISTS decisions (
   round_number INTEGER NOT NULL,
-  minister_id TEXT NOT NULL,
+  ministry_id TEXT NOT NULL,
   main_problem TEXT NOT NULL,
   action TEXT NOT NULL,
   style TEXT NOT NULL,
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS decisions (
   risk TEXT NOT NULL,
   public_explanation TEXT NOT NULL,
   submitted_at TEXT NOT NULL,
-  PRIMARY KEY (round_number, minister_id)
+  PRIMARY KEY (round_number, ministry_id)
 );
 
 CREATE TABLE IF NOT EXISTS round_results (

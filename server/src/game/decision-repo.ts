@@ -3,7 +3,7 @@ import type { Decision, DecisionInput, ExecutionStyle } from "@moc/shared";
 
 interface DecisionRow {
   round_number: number;
-  minister_id: string;
+  ministry_id: string;
   main_problem: string;
   action: string;
   style: string;
@@ -13,13 +13,14 @@ interface DecisionRow {
   submitted_at: string;
 }
 
-const SELECT_COLS = `round_number, minister_id, main_problem, action, style,
+const SELECT_COLS = `round_number, ministry_id, main_problem, action, style,
   success_criteria, risk, public_explanation, submitted_at`;
 
 function mapDecision(row: DecisionRow): Decision {
   return {
     roundNumber: row.round_number,
-    ministerId: row.minister_id,
+    // поле Decision.ministerId хранит ministryId (ключ решения)
+    ministerId: row.ministry_id,
     mainProblem: row.main_problem,
     action: row.action,
     style: row.style as ExecutionStyle,
@@ -39,7 +40,7 @@ export function getDecision(
   const row = db
     .prepare(
       `SELECT ${SELECT_COLS} FROM decisions
-       WHERE round_number = ? AND minister_id = ?`,
+       WHERE round_number = ? AND ministry_id = ?`,
     )
     .get(roundNumber, ministerId) as DecisionRow | undefined;
   return row ? mapDecision(row) : null;
@@ -53,7 +54,7 @@ export function getDecisionsForRound(
   const rows = db
     .prepare(
       `SELECT ${SELECT_COLS} FROM decisions
-       WHERE round_number = ? ORDER BY minister_id`,
+       WHERE round_number = ? ORDER BY ministry_id`,
     )
     .all(roundNumber) as DecisionRow[];
   return rows.map(mapDecision);
@@ -69,10 +70,10 @@ export function upsertDecision(
   const submittedAt = new Date().toISOString();
   db.prepare(
     `INSERT INTO decisions
-       (round_number, minister_id, main_problem, action, style,
+       (round_number, ministry_id, main_problem, action, style,
         success_criteria, risk, public_explanation, submitted_at)
      VALUES (?,?,?,?,?,?,?,?,?)
-     ON CONFLICT(round_number, minister_id) DO UPDATE SET
+     ON CONFLICT(round_number, ministry_id) DO UPDATE SET
        main_problem       = excluded.main_problem,
        action             = excluded.action,
        style              = excluded.style,

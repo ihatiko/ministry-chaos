@@ -57,15 +57,18 @@ interface UserLite {
   ministryId: string | null;
 }
 
-function loadMinisters(db: Database.Database): Map<string, UserLite> {
+// Министры, ключ = ministryId (rating/капитал в round_results ключуются по ministryId)
+function loadMinistersByMinistry(db: Database.Database): Map<string, UserLite> {
   const rows = db
     .prepare("SELECT id, name, ministry_id FROM users WHERE role = 'minister'")
     .all() as Array<{ id: string; name: string; ministry_id: string | null }>;
-  const byId = new Map<string, UserLite>();
+  const byMinistry = new Map<string, UserLite>();
   for (const r of rows) {
-    byId.set(r.id, { id: r.id, name: r.name, ministryId: r.ministry_id });
+    if (r.ministry_id) {
+      byMinistry.set(r.ministry_id, { id: r.id, name: r.name, ministryId: r.ministry_id });
+    }
   }
-  return byId;
+  return byMinistry;
 }
 
 // История для министра: сводка месяца, внешнее событие, изменения страны и СВОЕГО
@@ -76,17 +79,17 @@ export function getMinisterHistory(
 ): HistoryEntry[] {
   const results = getHistory(db);
   if (results.length === 0) return [];
-  const ministers = loadMinisters(db);
+  const ministers = loadMinistersByMinistry(db);
   return results.map((r) => {
-    // ratingSnapshot обогащаем именем/министерством из users; капитал берём из
-    // изменений раунда (абсолютного снимка по раунду схема не хранит).
+    // ratingSnapshot обогащаем именем/министром из users по ministryId; капитал берём
+    // из изменений раунда (абсолютного снимка по раунду схема не хранит).
     const ratingSnapshot: LeaderboardEntry[] = r.rating.map((entry) => {
-      const u = ministers.get(entry.ministerId);
+      const u = ministers.get(entry.ministryId);
       return {
-        ministerId: entry.ministerId,
-        name: u?.name ?? entry.ministerId,
-        ministryId: u?.ministryId ?? "",
-        capital: r.politicalCapitalChanges[entry.ministerId] ?? 0,
+        ministerId: u?.id ?? entry.ministryId,
+        name: u?.name ?? entry.ministryId,
+        ministryId: entry.ministryId,
+        capital: r.politicalCapitalChanges[entry.ministryId] ?? 0,
       };
     });
     const ownMinistryChange =

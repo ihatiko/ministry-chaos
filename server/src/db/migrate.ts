@@ -38,8 +38,26 @@ function ensureColumns(db: Database.Database): void {
   }
 }
 
+// Переименования колонок на уже существующих БД (volume переживает рестарт).
+// SQLite 3.25+ умеет ALTER TABLE ... RENAME COLUMN, в т.ч. колонку первичного ключа.
+const EXPECTED_RENAMES: Array<{ table: string; from: string; to: string }> = [
+  // ключ решения = ministryId; раньше колонка называлась minister_id
+  { table: "decisions", from: "minister_id", to: "ministry_id" },
+];
+
+function ensureRenames(db: Database.Database): void {
+  for (const { table, from, to } of EXPECTED_RENAMES) {
+    const present = existingColumns(db, table);
+    if (present.size === 0) continue; // таблицы нет — SCHEMA_SQL создаст её уже с новым именем
+    if (present.has(from) && !present.has(to)) {
+      db.exec(`ALTER TABLE ${table} RENAME COLUMN ${from} TO ${to}`);
+    }
+  }
+}
+
 export function migrate(db: Database.Database): void {
   db.exec(SCHEMA_SQL);
   ensureColumns(db);
+  ensureRenames(db);
   db.pragma(`user_version = ${SCHEMA_VERSION}`);
 }

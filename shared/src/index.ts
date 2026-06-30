@@ -104,24 +104,32 @@ export interface DecisionInput {
 // Решение в том виде, в каком оно уходит на клиент
 export type DecisionView = Decision;
 
-// Контракт ответа модели после раунда (round-result.schema.md)
+// Контракт ответа модели после раунда (round-result.schema.md).
+// ВСЁ в LLM-домене ключуется по ministryId ("digital","health",...).
+// Числовые поля — это ДЕЛЬТЫ (насколько изменить показатель), движок
+// прибавляет их к текущим значениям и клампит метрики в 0..100.
+export interface MinistryChange {
+  metrics?: Record<string, number>;
+  reputation?: number;
+  influence?: number;
+  visibility?: number;
+  summary?: string;
+  newProblems?: Problem[];
+  resolvedProblemIds?: string[];
+}
+
 export interface RoundResult {
   monthSummary: string;
   countryChanges: Partial<CountryMetrics>;
-  ministryChanges: Record<string, {
-    metrics?: Record<string, number>;
-    reputation?: number;
-    influence?: number;
-    visibility?: number;
-    summary?: string;
-    newProblems?: Problem[];
-    resolvedProblemIds?: string[];
-  }>;
+  // ключ = ministryId
+  ministryChanges: Record<string, MinistryChange>;
   newCountryProblems: Problem[];
   resolvedCountryProblems: string[];
   externalEvent: string;
+  // ключ = ministryId, значение = дельта политкапитала
   politicalCapitalChanges: Record<string, number>;
-  rating: Array<{ ministerId: string; note: string }>;
+  // нарратив рейтинга от модели; порядок мест всё равно считает приложение по капиталу
+  rating: Array<{ ministryId: string; note: string }>;
   hiddenConsequences: string[];
 }
 
