@@ -112,6 +112,50 @@ export interface RoundResult {
   hiddenConsequences: string[];
 }
 
+// --- DTO чтения состояния (этап 3A) ---
+
+// Лёгкая карточка министерства для списка/карты города
+export interface MinistrySummary {
+  id: string;
+  name: string;
+  isBot: boolean;
+  reputation: number;
+  influence: number;
+  visibility: number;
+  problemsCount: number;
+}
+
+// Полная карточка министерства
+export type MinistryDetail = Ministry;
+
+// Строка лидерборда (порядок определяет политический капитал)
+export interface LeaderboardEntry {
+  ministerId: string;
+  name: string;
+  ministryId: string;
+  capital: number;
+}
+
+// Состояние игры для текущего пользователя
+export interface GameStateDTO {
+  country: CountryState;
+  round: { number: number; status: RoundStatus | "setup" };
+  gameStatus: GameStatus;
+  ministries: MinistrySummary[];
+  leaderboard: LeaderboardEntry[];
+  ownMinistry: MinistryDetail | null;
+}
+
+// Запись истории для министра (без сырых решений других министров)
+export interface HistoryEntry {
+  roundNumber: number;
+  monthSummary: string;
+  externalEvent: string;
+  countryChanges: Partial<CountryMetrics>;
+  ratingSnapshot: LeaderboardEntry[];
+  ownMinistryChange?: unknown;
+}
+
 // Стартовые данные (config/seed.json)
 export interface SeedData {
   country: {

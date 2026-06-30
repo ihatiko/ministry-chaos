@@ -127,9 +127,9 @@ const plots=[]; for(let i=0;i<NB;i++)for(let j=0;j<NB;j++)plots.push([i,j]);
 // shuffle deterministically
 for(let i=plots.length-1;i>0;i--){const r=(rnd()*(i+1))|0;[plots[i],plots[r]]=[plots[r],plots[i]];}
 const MIN=[
-  ["Цифра",0x4f9bd8],["Здрав",0xe0556b],["Образ",0xe0b24d],["Эконом",0x57b894],
-  ["Безоп",0x8a8f9a],["Инфра",0xc77b3a],["Внеш",0x6b8ad8],["Эколог",0x6fb86a],
-  ["Финанс",0x5fc7b0],["Юстиц",0xb06bd8],["Культ",0xd86b9a],["Село",0x9ab84d],
+  ["Цифровизация",0x4f9bd8],["Здравоохранение",0xe0556b],["Образование",0xe0b24d],["Экономика",0x57b894],
+  ["Безопасность",0x8a8f9a],["Инфраструктура",0xc77b3a],["Внешние связи",0x6b8ad8],["Экология",0x6fb86a],
+  ["Финансы",0x5fc7b0],["Юстиция",0xb06bd8],["Культура",0xd86b9a],["Сельхоз",0x9ab84d],
 ];
 const ministryPlots=new Set(plots.slice(0,12).map(p=>p[0]+":"+p[1]));
 
@@ -143,15 +143,21 @@ function addWindows(cx,cz,h,w){
 }
 // sprite label
 function makeLabel(text,hex){
-  const c=document.createElement('canvas'); c.width=256;c.height=72; const x=c.getContext('2d');
-  x.fillStyle='rgba(12,10,16,0.78)'; const r=14;
-  x.beginPath();x.moveTo(r,2);x.arcTo(254,2,254,70,r);x.arcTo(254,70,2,70,r);x.arcTo(2,70,2,2,r);x.arcTo(2,2,254,2,r);x.fill();
-  x.fillStyle='#'+hex.toString(16).padStart(6,'0'); x.fillRect(12,18,8,36);
-  x.font='700 34px Inter, sans-serif'; x.fillStyle='#f3f0ea'; x.textAlign='left'; x.textBaseline='middle';
-  x.fillText(text,32,38);
+  const font='700 34px Inter, sans-serif', PADX=22, BAR=10, GAP=14, H=72;
+  const meas=document.createElement('canvas').getContext('2d'); meas.font=font;
+  const tw=Math.ceil(meas.measureText(text).width);
+  const W=PADX+BAR+GAP+tw+PADX;                       // авто-ширина по тексту, без клипа
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  x.font=font;
+  x.fillStyle='rgba(12,10,16,0.80)'; const r=16;
+  x.beginPath();x.moveTo(r,2);x.arcTo(W-2,2,W-2,H-2,r);x.arcTo(W-2,H-2,2,H-2,r);x.arcTo(2,H-2,2,2,r);x.arcTo(2,2,W-2,2,r);x.fill();
+  x.fillStyle='#'+hex.toString(16).padStart(6,'0'); x.fillRect(PADX,20,BAR,32);
+  x.fillStyle='#f3f0ea'; x.textAlign='left'; x.textBaseline='middle';
+  x.fillText(text, PADX+BAR+GAP, H/2+1);
   const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter; tex.anisotropy=4;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false}));
-  sp.scale.set(3.4,0.96,1); return sp;
+  const worldH=1.0; sp.scale.set(worldH*W/H, worldH, 1);  // сохраняем пропорции плашки
+  return sp;
 }
 let mi=0;
 for(let i=0;i<NB;i++)for(let j=0;j<NB;j++){

@@ -12,10 +12,18 @@ export function verifyToken(token: string, secret: string): TokenPayload {
   if (typeof decoded === "string") {
     throw new Error("Неверный формат токена");
   }
-  return {
-    sub: String(decoded.sub),
-    role: decoded.role,
-    name: decoded.name,
-    ministryId: decoded.ministryId ?? null,
-  };
+  const { sub, role, name, ministryId } = decoded;
+  if (typeof sub !== "string" || sub.length === 0) {
+    throw new Error("Неверный токен: sub");
+  }
+  if (role !== "admin" && role !== "minister") {
+    throw new Error("Неверный токен: role");
+  }
+  if (typeof name !== "string" || name.length === 0) {
+    throw new Error("Неверный токен: name");
+  }
+  if (ministryId !== null && ministryId !== undefined && typeof ministryId !== "string") {
+    throw new Error("Неверный токен: ministryId");
+  }
+  return { sub, role, name, ministryId: ministryId ?? null };
 }
