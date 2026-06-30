@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import type { AppConfig } from "./config.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createGameRouter } from "./routes/game.js";
+import { createDecisionRouter } from "./routes/decision.js";
 
 export interface AppOptions {
   db: Database.Database;
@@ -26,6 +27,9 @@ export function createApp(options: AppOptions): Express {
 
   // API чтения состояния игры — после auth, до статики
   app.use("/api", createGameRouter(db, config));
+
+  // API формы решения министра — после auth, до статики
+  app.use("/api", createDecisionRouter(db, config));
 
   if (clientDir && existsSync(clientDir)) {
     app.use(express.static(clientDir));

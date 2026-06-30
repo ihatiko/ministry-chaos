@@ -60,3 +60,16 @@ export function makeFullSeedDb(): ReturnType<typeof openDb> {
   seedDatabase(db, loadFullSeed());
   return db;
 }
+
+// Переводит игру из сетапа в боевой режим: статус in_progress, текущий раунд + его статус.
+export function startGame(
+  db: ReturnType<typeof openDb>,
+  round = 1,
+  roundStatus = "collecting",
+): void {
+  db.prepare("UPDATE game SET status = 'in_progress', current_round = ? WHERE id = 1").run(round);
+  db.prepare(
+    "INSERT INTO rounds (round_number, status) VALUES (?, ?) " +
+      "ON CONFLICT(round_number) DO UPDATE SET status = excluded.status",
+  ).run(round, roundStatus);
+}
