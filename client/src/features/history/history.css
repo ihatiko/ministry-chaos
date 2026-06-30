@@ -1,4 +1,4 @@
-/* Лента истории раундов (министр и ведущий). */
+/* Лента истории раундов — «записи дела» (министр и ведущий). */
 .tl {
   display: flex;
   flex-direction: column;
@@ -6,10 +6,10 @@
 
 .tl__item {
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 104px 1fr;
   gap: 14px;
-  padding: 16px 0;
-  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  border-top: 1px dotted var(--line);
 }
 
 .tl__item:first-child {
@@ -24,19 +24,20 @@
 }
 
 .tl__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
+  width: 7px;
+  height: 7px;
+  background: var(--stamp);
   flex: none;
   transform: translateY(-1px);
 }
 
 .tl__mo {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.02em;
-  color: var(--muted);
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -48,8 +49,8 @@
 }
 
 .tl__summary {
-  font-family: var(--serif);
-  font-size: 14.5px;
+  font-family: var(--mono);
+  font-size: 13px;
   line-height: 1.55;
   color: var(--ink);
 }
@@ -59,20 +60,21 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .tl__event-lab {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--stamp);
 }
 
 .tl__event-txt {
   color: var(--muted);
-  font-style: italic;
+  font-family: var(--mono);
 }
 
 .tl__deltas,
@@ -85,36 +87,36 @@
 
 .tl__delta {
   font-family: var(--mono);
-  font-size: 12px;
-  border-radius: 7px;
-  padding: 4px 8px;
+  font-size: 11.5px;
+  border-radius: var(--r-sm);
+  padding: 3px 7px;
   border: 1px solid var(--line);
-  background: var(--bg-2);
+  background: var(--paper-2);
   color: var(--muted);
 }
 
 .tl__delta--up {
-  color: var(--good);
-  border-color: var(--good-line);
-  background: var(--good-dim);
+  color: var(--ok);
+  border-color: var(--ok);
 }
 
 .tl__delta--dn {
-  color: var(--bad);
-  border-color: var(--bad-line);
-  background: var(--bad-dim);
+  color: var(--stamp);
+  border-color: var(--stamp);
 }
 
 .tl__own-lab {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .tl__own-txt {
-  font-size: 13px;
+  font-family: var(--mono);
+  font-size: 12.5px;
   color: var(--muted);
 }
 
@@ -129,29 +131,30 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 12.5px;
+  font-family: var(--mono);
+  font-size: 12px;
   color: var(--muted);
 }
 
 .tl__rank b {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--faint);
-  font-weight: 500;
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--ink);
 }
 
 .tl__rank i {
   font-style: normal;
   font-family: var(--mono);
   font-size: 11.5px;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .tl__rank--me {
-  color: var(--accent);
+  color: var(--stamp);
 }
 
 .tl__rank--me b,
 .tl__rank--me i {
-  color: var(--accent);
+  color: var(--stamp);
 }
