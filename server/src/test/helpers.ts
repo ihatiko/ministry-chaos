@@ -1,0 +1,44 @@
+import { openDb } from "../db/connection.js";
+import { migrate } from "../db/migrate.js";
+import { seedDatabase } from "../seed.js";
+import type { AppConfig } from "../config.js";
+import type { SeedData } from "@moc/shared";
+
+// Сид для тестов: повторяет config/seed.json в нужном объёме (PIN-ы 0000 / 1111 …)
+export const TEST_SEED: SeedData = {
+  country: {
+    name: "Тестляндия", status: "напряжение", summary: "сводка",
+    metrics: { economy: 52, trust: 46, quality_of_life: 50, security: 57,
+      infrastructure: 42, ecology: 39, international: 51, governance: 48 },
+    problems: [{ id: "c1", text: "проблема" }],
+  },
+  ministries: [
+    { id: "digital", name: "Минцифры", description: "опис", metrics: { x: 48 },
+      strengths: ["сила"], problems: [{ id: "d1", text: "p" }] },
+    { id: "health", name: "Минздрав", description: "опис", metrics: { x: 44 },
+      strengths: ["сила"], problems: [{ id: "h1", text: "p" }] },
+  ],
+  users: [
+    { id: "admin", name: "Ведущий", pin: "0000", role: "admin", ministryId: null },
+    { id: "p-digital", name: "Министр цифры", pin: "1111", role: "minister", ministryId: "digital" },
+    { id: "p-health", name: "Министр здравоохранения", pin: "2222", role: "minister", ministryId: "health" },
+  ],
+};
+
+export const TEST_CONFIG: AppConfig = {
+  port: 3000,
+  dbPath: ":memory:",
+  jwtSecret: "test-secret",
+  llmProvider: "deepseek",
+  deepseekApiKey: "",
+  deepseekModel: "deepseek-v4-flash",
+  decisionMinLength: 10,
+};
+
+// Свежая in-memory БД с миграцией и сидом — для каждого теста
+export function makeTestDb(): ReturnType<typeof openDb> {
+  const db = openDb(":memory:");
+  migrate(db);
+  seedDatabase(db, TEST_SEED);
+  return db;
+}

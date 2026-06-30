@@ -1,12 +1,18 @@
 import express, { type Express } from "express";
+import type Database from "better-sqlite3";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import type { AppConfig } from "./config.js";
+import { createAuthRouter } from "./routes/auth.js";
 
 export interface AppOptions {
+  db: Database.Database;
+  config: AppConfig;
   clientDir?: string;
 }
 
-export function createApp(options: AppOptions = {}): Express {
+export function createApp(options: AppOptions): Express {
+  const { db, config, clientDir } = options;
   const app = express();
   app.use(express.json());
 
@@ -14,10 +20,13 @@ export function createApp(options: AppOptions = {}): Express {
     res.json({ ok: true });
   });
 
-  if (options.clientDir && existsSync(options.clientDir)) {
-    app.use(express.static(options.clientDir));
+  // API авторизации — до статики
+  app.use("/api/auth", createAuthRouter(db, config));
+
+  if (clientDir && existsSync(clientDir)) {
+    app.use(express.static(clientDir));
     app.get(/^(?!\/api).*/, (_req, res) => {
-      res.sendFile(resolve(options.clientDir!, "index.html"));
+      res.sendFile(resolve(clientDir, "index.html"));
     });
   }
 
