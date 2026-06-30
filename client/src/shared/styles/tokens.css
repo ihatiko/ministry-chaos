@@ -19,8 +19,14 @@
   --accent-line: oklch(0.80 0.135 78 / 0.4);
   --accent-ink: oklch(0.18 0.02 255);
   --good: oklch(0.78 0.14 150);
+  --good-dim: oklch(0.78 0.14 150 / 0.14);
+  --good-line: oklch(0.78 0.14 150 / 0.4);
   --warn: oklch(0.80 0.135 78);
+  --warn-dim: oklch(0.80 0.135 78 / 0.14);
+  --warn-line: oklch(0.80 0.135 78 / 0.4);
   --bad: oklch(0.66 0.19 25);
+  --bad-dim: oklch(0.66 0.19 25 / 0.16);
+  --bad-line: oklch(0.66 0.19 25 / 0.42);
 
   /* радиусы */
   --r: 14px;
