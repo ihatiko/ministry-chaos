@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Министерство хаоса — пульт ведущего</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:oklch(0.16 0.018 255); --bg-2:oklch(0.19 0.020 255);
+    --surface:oklch(0.215 0.022 255); --surface-2:oklch(0.255 0.024 255);
+    --line:oklch(0.32 0.022 255); --ink:oklch(0.95 0.008 255);
+    --muted:oklch(0.78 0.020 255); --faint:oklch(0.66 0.020 255);
+    --status:oklch(0.80 0.135 78); --status-dim:oklch(0.80 0.135 78 / 0.14);
+    --good:oklch(0.80 0.14 150); --bad:oklch(0.66 0.19 25);
+    --serif:'Spectral',Georgia,serif; --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:56px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  header.bar{position:sticky;top:0;z-index:50;background:oklch(0.16 0.018 255 / 0.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .bar-in{display:flex;align-items:center;gap:14px;height:62px}
+  .word{font-family:var(--serif);font-weight:700;font-size:18px}.word b{color:var(--status)}
+  .word .role{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:3px 9px;margin-left:10px;vertical-align:middle}
+  .sp{flex:1}
+  .round-chip{font-family:var(--mono);font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 13px}
+  .round-chip b{color:var(--ink);font-weight:500}
+  .who{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--muted)}
+  .who .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);font-family:var(--serif);font-weight:600;color:var(--ink)}
+  .btn{font-family:inherit;font-size:14px;font-weight:600;border-radius:11px;padding:11px 20px;cursor:pointer;border:1px solid transparent;transition:filter .15s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn--primary{background:var(--status);color:oklch(0.18 0.02 255)}
+  .btn--danger{background:transparent;color:var(--bad);border-color:oklch(0.66 0.19 25 / 0.45)}
+  .btn--ghost{background:var(--surface-2);color:var(--muted);border-color:var(--line)}
+  .btn--sm{font-size:12.5px;padding:5px 11px;border-radius:8px}
+  .who .out{color:var(--faint);font-size:13px;cursor:pointer}
+
+  /* hero */
+  .hero{position:relative;margin-top:22px;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+    background:linear-gradient(160deg, oklch(0.24 0.03 60) 0%, oklch(0.20 0.022 255) 55%, var(--bg-2) 100%);min-height:150px}
+  .hero-in{position:relative;padding:24px 26px;display:flex;justify-content:space-between;gap:24px;align-items:flex-start}
+  .country h1{font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.02em}
+  .country p{color:var(--muted);max-width:54ch;margin-top:8px;font-size:14px}
+  .city-note{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:right;max-width:200px}
+  .metrics{display:grid;grid-template-columns:repeat(8,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+  .m{background:oklch(0.16 0.018 255 / 0.55);padding:10px 13px 12px}
+  .m .k{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
+  .m .k b{font-family:var(--mono);font-size:14px;color:var(--ink);font-weight:500}
+  .m .track{height:4px;border-radius:2px;background:var(--surface-2);margin-top:7px;overflow:hidden}
+  .m .fill{height:100%;border-radius:2px}
+
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;margin-top:22px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(4,1fr)}}
+  section.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .stack>*+*{margin-top:20px}
+  .ptitle{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}
+  .ptitle h2{font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:-.01em}
+  .ptitle .sub{font-size:12px;color:var(--faint);font-family:var(--mono)}
+
+  /* round control */
+  .control-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--status);background:var(--status-dim);border:1px solid oklch(0.80 0.135 78 / 0.4);border-radius:999px;padding:6px 13px}
+  .status-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--status);box-shadow:0 0 12px var(--status)}
+  .control-sub{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .control-actions{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .progress{margin-top:16px}
+  .progress-lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .progress-lab b{font-family:var(--mono);color:var(--ink)}
+  .progress-track{height:6px;border-radius:3px;background:var(--bg-2);overflow:hidden}
+  .progress-fill{height:100%;border-radius:3px;background:var(--status)}
+
+  /* moves checklist */
+  .move{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line)}
+  .move:first-child{border-top:none}
+  .move .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none;border:1px solid var(--line);color:var(--faint)}
+  .move.done .ic{background:oklch(0.80 0.14 150 / 0.16);border-color:oklch(0.80 0.14 150 / 0.5);color:var(--good)}
+  .move .nm{flex:1;font-size:14px}
+  .move .tag{font-size:10.5px;font-family:var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:8px;text-transform:uppercase;letter-spacing:.04em}
+  .move .st{font-family:var(--mono);font-size:12px}
+  .move.done .st{color:var(--good)}.move .st{color:var(--faint)}
+
+  /* leaderboard (fixed spacing) */
+  .lead{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:12px;padding:10px 12px;border-radius:11px}
+  .lead+.lead{margin-top:2px}
+  .lead .rk{font-family:var(--mono);font-size:13px;color:var(--faint);text-align:center}
+  .lead.me{background:var(--status-dim);border:1px solid oklch(0.80 0.135 78 / 0.32)}
+  .lead .nm{font-size:14px;display:flex;align-items:center;gap:8px;min-width:0}
+  .lead .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lead .tag{font-size:10px;font-family:var(--mono);color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 6px;flex:none}
+  .lead .cap{font-family:var(--mono);font-size:14px;font-weight:700;text-align:right}
+  .lead .cap.up{color:var(--good)}.lead .cap.dn{color:var(--bad)}.lead .cap.zero{color:var(--faint)}
+
+  .hist .row{padding:11px 0;border-top:1px solid var(--line);font-size:13.5px}
+  .hist .row:first-child{border-top:none}
+  .hist .mo{font-family:var(--mono);color:var(--faint);font-size:11.5px}
+  .hist .tx{color:var(--muted);margin-top:3px}
+  .empty{font-family:var(--serif);font-style:italic;color:var(--faint);font-size:14px}
+  .logs{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;cursor:pointer;font-family:var(--serif)}
+  .logs .chev{color:var(--faint)}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap bar-in">
+  <span class="word">Министерство <b>хаоса</b><span class="role">пульт ведущего</span></span>
+  <span class="sp"></span>
+  <span class="round-chip">Месяц <b>03</b> / 12</span>
+  <button class="btn btn--ghost btn--sm">Обновить</button>
+  <span class="who"><span class="av">В</span>Ведущий<span class="out">выйти</span></span>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-in">
+      <div class="country">
+        <h1>Вымышляндия</h1>
+        <p>Управляемое напряжение: реформы буксуют, в регионах изношена инфраструктура, над промзоной — смог.</p>
+      </div>
+      <div class="city-note">живой воксель-город ведущего<br>отражает состояние страны</div>
+    </div>
+    <div class="metrics">
+      <div class="m"><div class="k">Экономика <b>52</b></div><div class="track"><div class="fill" style="width:52%;background:var(--status)"></div></div></div>
+      <div class="m"><div class="k">Доверие <b>46</b></div><div class="track"><div class="fill" style="width:46%;background:var(--status)"></div></div></div>
+      <div class="m"><div class="k">Жизнь <b>50</b></div><div class="track"><div class="fill" style="width:50%;background:var(--status)"></div></div></div>
+      <div class="m"><div class="k">Безопас. <b>57</b></div><div class="track"><div class="fill" style="width:57%;background:var(--good)"></div></div></div>
+      <div class="m"><div class="k">Инфра <b>42</b></div><div class="track"><div class="fill" style="width:42%;background:var(--bad)"></div></div></div>
+      <div class="m"><div class="k">Экология <b>39</b></div><div class="track"><div class="fill" style="width:39%;background:var(--bad)"></div></div></div>
+      <div class="m"><div class="k">Мир <b>51</b></div><div class="track"><div class="fill" style="width:51%;background:var(--status)"></div></div></div>
+      <div class="m"><div class="k">Управл. <b>48</b></div><div class="track"><div class="fill" style="width:48%;background:var(--status)"></div></div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel">
+        <div class="control-head">
+          <span class="status-pill"><span class="dot"></span>НАПРЯЖЕНИЕ</span>
+          <span class="control-sub">Месяц 03 / 12 · идёт сбор ходов</span>
+        </div>
+        <div class="progress">
+          <div class="progress-lab"><span>Ходы сданы</span><b>7 / 12</b></div>
+          <div class="progress-track"><div class="progress-fill" style="width:58%"></div></div>
+        </div>
+        <div class="control-actions">
+          <button class="btn btn--primary">Обработать раунд</button>
+          <button class="btn btn--danger">Сбросить игру</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="ptitle"><h2>Ходы раунда</h2><span class="sub">7 из 12 сдали</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство цифрового развития</span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство здравоохранения</span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство экономики</span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство безопасности <span class="tag">бот</span></span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство финансов <span class="tag">бот</span></span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство образования</span><span class="st">сдал</span></div>
+        <div class="move done"><span class="ic">✓</span><span class="nm">Министерство экологии и ресурсов</span><span class="st">сдал</span></div>
+        <div class="move"><span class="ic">—</span><span class="nm">Министерство инфраструктуры</span><span class="st">не сдал</span></div>
+        <div class="move"><span class="ic">—</span><span class="nm">Министерство юстиции</span><span class="st">не сдал</span></div>
+        <div class="move"><span class="ic">—</span><span class="nm">Министерство культуры</span><span class="st">не сдал</span></div>
+        <div class="move"><span class="ic">—</span><span class="nm">Министерство внешних связей</span><span class="st">не сдал</span></div>
+        <div class="move"><span class="ic">—</span><span class="nm">Министерство сельского хозяйства</span><span class="st">не сдал</span></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel">
+        <div class="ptitle"><h2>Гонка за пост</h2><span class="sub">политкапитал</span></div>
+        <div class="lead"><span class="rk">1</span><span class="nm"><span>Министр безопасности</span><span class="tag">бот</span></span><span class="cap up">+34</span></div>
+        <div class="lead"><span class="rk">2</span><span class="nm"><span>Министр экономики</span></span><span class="cap up">+27</span></div>
+        <div class="lead"><span class="rk">3</span><span class="nm"><span>Министр цифры</span></span><span class="cap up">+18</span></div>
+        <div class="lead"><span class="rk">4</span><span class="nm"><span>Министр здравоохранения</span></span><span class="cap up">+11</span></div>
+        <div class="lead"><span class="rk">5</span><span class="nm"><span>Министр образования</span></span><span class="cap zero">0</span></div>
+        <div class="lead"><span class="rk">6</span><span class="nm"><span>Министр экологии</span><span class="tag">бот</span></span><span class="cap dn">−6</span></div>
+      </section>
+
+      <section class="panel">
+        <div class="ptitle"><h2>История года</h2></div>
+        <div class="hist">
+          <div class="row"><div class="mo">Месяц 02</div><div class="tx"><b>Цифровая очередь</b> разгрузила поликлиники, но сервер не выдержал пик.</div></div>
+          <div class="row"><div class="mo">Месяц 01</div><div class="tx"><b>Реформа больниц</b> стартовала; доверие выросло, бюджеты затрещали.</div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="logs"><span class="chev">▸</span> Логи модели <span style="color:var(--faint);font-family:var(--mono);font-size:12px;margin-left:auto">14 запросов</span></div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>
