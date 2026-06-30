@@ -138,9 +138,12 @@ export default function VoxelCity({
   // активность рендера: пауза при скрытой вкладке и вне вьюпорта
   const containerRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(true);
+  // последнее известное пересечение с вьюпортом — чтобы при возврате на вкладку
+  // корректно восстановить рендер, не дожидаясь нового колбэка IntersectionObserver.
+  const lastIntersectingRef = useRef(true);
   useEffect(() => {
     const onVis = () => {
-      if (document.hidden) activeRef.current = false;
+      activeRef.current = !document.hidden && lastIntersectingRef.current;
     };
     document.addEventListener("visibilitychange", onVis);
     const el = containerRef.current;
@@ -148,6 +151,7 @@ export default function VoxelCity({
     if (el && "IntersectionObserver" in window) {
       io = new IntersectionObserver(
         ([entry]) => {
+          lastIntersectingRef.current = entry.isIntersecting;
           activeRef.current = entry.isIntersecting && !document.hidden;
         },
         { threshold: 0.05 },

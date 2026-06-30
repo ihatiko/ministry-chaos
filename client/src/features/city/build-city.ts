@@ -66,6 +66,20 @@ export interface CityBuildOptions {
   lowDetail: boolean;
 }
 
+/**
+ * Сколько подвижных объектов (жителей/машин/баблов) разместить:
+ * базовое количество масштабируется и перф-режимом (мобайл/слабое устройство),
+ * и людностью по статусу страны (процветание — людно, коллапс — пусто).
+ */
+export function scaleCount(
+  base: number,
+  perf: number,
+  density: number,
+  min: number,
+): number {
+  return Math.max(min, Math.round(base * perf * density));
+}
+
 export interface CityScene {
   group: THREE.Group;
   /** Меши зданий-министерств для пикинга (тап по зданию). */
@@ -558,7 +572,7 @@ export function buildCity(opts: CityBuildOptions): CityScene {
   group.add(winMesh);
 
   // жители (InstancedMesh)
-  const NPED = Math.max(8, Math.round(90 * perf));
+  const NPED = scaleCount(90, perf, palette.density, 6);
   const bodyGeo = track(new THREE.BoxGeometry(0.22, 0.42, 0.22));
   const headGeo = track(new THREE.BoxGeometry(0.22, 0.2, 0.22));
   const bodyMesh = new THREE.InstancedMesh(bodyGeo, track(new THREE.MeshLambertMaterial()), NPED);
@@ -628,7 +642,7 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     bubbleTextures.push(tex);
     return tex;
   };
-  const NTALK = Math.max(3, Math.round(14 * perf));
+  const NTALK = scaleCount(14, perf, palette.density, 2);
   const talkers: Talker[] = [];
   for (let n = 0; n < NTALK; n++) {
     const idx = (rnd() * NPED) | 0;
@@ -675,7 +689,7 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     return g;
   };
   const carCols = [0xdedede, 0x2a2f38, 0xd8b24d, 0x8a3b32, 0x4f7bd8, 0x57946a];
-  const NCAR = Math.max(4, Math.round(18 * perf));
+  const NCAR = scaleCount(18, perf, palette.density, 3);
   const cars: Array<Mover & { g: THREE.Group }> = [];
   for (let k = 0; k < NCAR; k++) {
     const axis: 0 | 1 = rnd() < 0.5 ? 0 : 1;
