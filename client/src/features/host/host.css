@@ -611,7 +611,7 @@
   flex-wrap: wrap;
 }
 
-.control__soon {
+.control__finalize-hint {
   font-family: var(--serif);
   font-style: italic;
   font-size: 13.5px;

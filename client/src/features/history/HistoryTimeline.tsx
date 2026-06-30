@@ -1,15 +1,9 @@
-import type {
-  CountryMetricKey,
-  HistoryEntry,
-  MinistrySummary,
-} from "@moc/shared";
+import type { CountryMetricKey, HistoryEntry } from "@moc/shared";
 import { COUNTRY_METRIC_LABELS } from "../../shared/country-status.js";
 import "./history.css";
 
 interface HistoryTimelineProps {
   entries: HistoryEntry[];
-  /** Министерства из GET /api/game — на будущее для резолва имён. */
-  ministries: MinistrySummary[];
   /** id министра текущего пользователя — для подсветки в рейтинг-снимке. */
   ownMinisterId?: string | null;
   /** Сколько строк рейтинга показывать на раунд. */

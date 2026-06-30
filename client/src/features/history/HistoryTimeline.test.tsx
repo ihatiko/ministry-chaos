@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { HistoryEntry, MinistrySummary } from "@moc/shared";
+import type { HistoryEntry } from "@moc/shared";
 import { HistoryTimeline } from "./HistoryTimeline.js";
-
-const ministries: MinistrySummary[] = [
-  { id: "economy", name: "Министерство экономики", isBot: false, reputation: 60, influence: 55, visibility: 50, problemsCount: 1 },
-  { id: "digital", name: "Министерство цифрового развития", isBot: false, reputation: 54, influence: 49, visibility: 61, problemsCount: 2 },
-];
 
 function makeEntries(): HistoryEntry[] {
   return [
@@ -37,11 +32,7 @@ function makeEntries(): HistoryEntry[] {
 describe("HistoryTimeline", () => {
   it("рендерит месяц, сводку, событие, изменения страны и рейтинг", () => {
     render(
-      <HistoryTimeline
-        entries={makeEntries()}
-        ministries={ministries}
-        ownMinisterId="u-economy"
-      />,
+      <HistoryTimeline entries={makeEntries()} ownMinisterId="u-economy" />,
     );
 
     expect(screen.getByText("Месяц 01")).toBeInTheDocument();
@@ -64,7 +55,7 @@ describe("HistoryTimeline", () => {
 
   it("свежие месяцы идут сверху", () => {
     const { container } = render(
-      <HistoryTimeline entries={makeEntries()} ministries={ministries} />,
+      <HistoryTimeline entries={makeEntries()} />,
     );
     const months = Array.from(container.querySelectorAll(".tl__mo")).map(
       (n) => n.textContent,
@@ -74,7 +65,7 @@ describe("HistoryTimeline", () => {
   });
 
   it("пустая история показывает заглушку", () => {
-    render(<HistoryTimeline entries={[]} ministries={ministries} />);
+    render(<HistoryTimeline entries={[]} />);
     expect(screen.getByText("Ещё не было раундов.")).toBeInTheDocument();
   });
 });

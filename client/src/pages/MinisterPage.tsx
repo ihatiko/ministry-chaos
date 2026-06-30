@@ -223,7 +223,6 @@ export function MinisterPage() {
               <Card title="История года">
                 <HistoryTimeline
                   entries={history}
-                  ministries={game.ministries}
                   ownMinisterId={user?.id ?? null}
                 />
               </Card>

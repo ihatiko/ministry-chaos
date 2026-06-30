@@ -194,6 +194,25 @@ describe("HostPage — фаза in_progress (пульт)", () => {
     expect(screen.getByRole("button", { name: "Повторить" })).toBeInTheDocument();
   });
 
+  it("«Обработать раунд»: при 502 (сеть/ключ) показывает сообщение и «Повторить»", async () => {
+    const user = userEvent.setup();
+    baseRoutes({
+      "POST /admin/process-round": () => {
+        throw new ApiError(502, "Игровой мастер недоступен, попробуйте ещё раз", {
+          retriable: true,
+        });
+      },
+    });
+    renderHost();
+    await screen.findByText("Управление раундом");
+
+    await user.click(screen.getByRole("button", { name: "Обработать раунд" }));
+    await waitFor(() => expect(called("POST", "/admin/process-round")).toBe(true));
+    expect(await screen.findByText("Обработка не удалась")).toBeInTheDocument();
+    expect(screen.getByText(/Игровой мастер недоступен/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Повторить" })).toBeInTheDocument();
+  });
+
   it("«Сбросить игру» требует подтверждения и затем вызывает POST reset", async () => {
     const user = userEvent.setup();
     baseRoutes({ "POST /admin/reset": () => ({ ok: true, gameStatus: "setup" }) });

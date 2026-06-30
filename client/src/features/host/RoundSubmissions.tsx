@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AdminRoundView } from "@moc/shared";
+import type { AdminRoundView, Decision } from "@moc/shared";
 import { Card } from "../../shared/ui/index.js";
 
 interface RoundSubmissionsProps {
@@ -7,7 +7,7 @@ interface RoundSubmissionsProps {
   loading: boolean;
 }
 
-const DECISION_FIELDS: Array<{ key: keyof DecisionShape; label: string }> = [
+const DECISION_FIELDS: Array<{ key: keyof Decision; label: string }> = [
   { key: "mainProblem", label: "Главная проблема" },
   { key: "action", label: "Что делаем" },
   { key: "style", label: "Стиль" },
@@ -15,15 +15,6 @@ const DECISION_FIELDS: Array<{ key: keyof DecisionShape; label: string }> = [
   { key: "risk", label: "Какой риск" },
   { key: "publicExplanation", label: "Объяснение обществу" },
 ];
-
-interface DecisionShape {
-  mainProblem: string;
-  action: string;
-  style: string;
-  successCriteria: string;
-  risk: string;
-  publicExplanation: string;
-}
 
 /** «Ходы раунда»: 12 министерств, кто сдал решение; раскрытие 6 полей по клику. */
 export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
@@ -85,7 +76,7 @@ export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
                       <div className="subs__f" key={f.key}>
                         <dt>{f.label}</dt>
                         <dd className={f.key === "style" ? "is-style" : undefined}>
-                          {(s.decision as unknown as DecisionShape)[f.key]}
+                          {s.decision[f.key]}
                         </dd>
                       </div>
                     ))}

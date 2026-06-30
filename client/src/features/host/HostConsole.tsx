@@ -145,14 +145,18 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
       {/* HERO: воксель-город + наложение */}
       <div className="host__hero">
         <div className="host__city">
-          <Suspense
-            fallback={<div className="host__city-skeleton">сборка города…</div>}
-          >
-            <VoxelCity
-              countryStatus={game.country.status}
-              ministries={game.ministries}
-            />
-          </Suspense>
+          {/* В финале город живёт только в FinalReportPanel — здесь его не монтируем,
+              чтобы не плодить второй WebGL-контекст (перф). */}
+          {game.gameStatus !== "finalized" && (
+            <Suspense
+              fallback={<div className="host__city-skeleton">сборка города…</div>}
+            >
+              <VoxelCity
+                countryStatus={game.country.status}
+                ministries={game.ministries}
+              />
+            </Suspense>
+          )}
         </div>
         <div className="host__hero-grad" />
 
@@ -251,7 +255,7 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
                 >
                   {finalizing ? "Подводим итоги…" : "Финализировать игру"}
                 </button>
-                <span className="control__soon">
+                <span className="control__finalize-hint">
                   Игровой мастер определит премьер-министра и разберёт год — это
                   может занять минуту.
                 </span>
@@ -287,7 +291,7 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
           </Card>
 
           <Card title="История года">
-            <HistoryTimeline entries={history} ministries={game.ministries} />
+            <HistoryTimeline entries={history} />
           </Card>
 
           <LogsPanel />
