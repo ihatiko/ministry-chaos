@@ -18,9 +18,17 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Сырое тело ответа — например, { error, fields } при 400 валидации. */
+    public body?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
+  }
+
+  /** Список подробностей валидации (поле fields в теле 400), если он есть. */
+  get fields(): string[] {
+    const f = (this.body as { fields?: unknown } | null)?.fields;
+    return Array.isArray(f) ? f.filter((x): x is string => typeof x === "string") : [];
   }
 }
 
@@ -48,7 +56,7 @@ export async function api<T = unknown>(
     const message =
       (data && typeof data.error === "string" && data.error) ||
       `Ошибка запроса (${res.status})`;
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, data);
   }
   return data as T;
 }
