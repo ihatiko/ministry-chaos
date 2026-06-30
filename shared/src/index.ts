@@ -33,6 +33,23 @@ export interface User {
   ministryId: string | null;
 }
 
+// Пользователь без PIN — то, что уходит на клиент
+export type AuthUser = Omit<User, "pin">;
+
+// Полезная нагрузка JWT
+export interface TokenPayload {
+  sub: string;
+  role: Role;
+  name: string;
+  ministryId: string | null;
+}
+
+// Ответ POST /api/auth/login
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
 export interface MinistryState {
   metrics: Record<string, number>;
   strengths: string[];
