@@ -1,0 +1,57 @@
+/* Дизайн-система «Министерства хаоса» — тёмная тема, янтарный акцент.
+   Палитра и типографика согласованы с мокапами (docs/superpowers/mockups). */
+:root {
+  /* фон и поверхности */
+  --bg: oklch(0.16 0.018 255);
+  --bg-2: oklch(0.19 0.020 255);
+  --surface: oklch(0.215 0.022 255);
+  --surface-2: oklch(0.255 0.024 255);
+  --line: oklch(0.32 0.022 255);
+
+  /* текст */
+  --ink: oklch(0.95 0.008 255);
+  --muted: oklch(0.74 0.020 255);
+  --faint: oklch(0.60 0.020 255);
+
+  /* акцент (янтарь) и семантика */
+  --accent: oklch(0.80 0.135 78);
+  --accent-dim: oklch(0.80 0.135 78 / 0.14);
+  --accent-line: oklch(0.80 0.135 78 / 0.4);
+  --accent-ink: oklch(0.18 0.02 255);
+  --good: oklch(0.78 0.14 150);
+  --warn: oklch(0.80 0.135 78);
+  --bad: oklch(0.66 0.19 25);
+
+  /* радиусы */
+  --r: 14px;
+  --r-sm: 10px;
+  --r-pill: 999px;
+
+  /* шрифты */
+  --serif: "Spectral", Georgia, serif;
+  --sans: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* движение */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
