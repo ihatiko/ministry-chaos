@@ -265,6 +265,27 @@ describe("POST /api/admin/process-round", () => {
       .set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(409);
   });
+
+  it("провайдер бросил сетевую ошибку → 502 retriable, состояние цело", async () => {
+    const throwing: LlmProvider = {
+      async complete() {
+        throw new Error("fetch failed: ECONNREFUSED 1.2.3.4:443");
+      },
+    };
+    const { db, app } = makeSmallApp(throwing);
+    startGame(db, 1, "ready");
+    const economyBefore = getGame(db).country.metrics.economy;
+    const token = await tokenForPin(app, "0000");
+    const res = await request(app)
+      .post("/api/admin/process-round")
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(502);
+    expect(res.body.retriable).toBe(true);
+    expect(res.body.error).toContain("языковой модели");
+    // состояние страны не тронуто, раунд возвращён в 'ready' — можно повторить
+    expect(getGame(db).country.metrics.economy).toBe(economyBefore);
+    expect(getRoundStatus(db, 1)).toBe("ready");
+  });
 });
 
 describe("POST /api/admin/reset", () => {

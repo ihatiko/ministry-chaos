@@ -199,7 +199,14 @@ export function createAdminRouter(
         res.status(422).json({ error: e.message, retriable: true });
         return;
       }
-      throw e;
+      // Прочее (сеть / ключ DeepSeek / парс ответа модели): движок уже откатил
+      // транзакцию и вернул раунд в 'ready'. Не роняем сервер 500-кой — отдаём
+      // понятное сообщение с пометкой retriable, чтобы ведущий мог повторить.
+      const msg = e instanceof Error ? e.message : String(e);
+      res.status(502).json({
+        error: `Ошибка вызова языковой модели: ${msg}`,
+        retriable: true,
+      });
     }
   });
 
