@@ -55,6 +55,7 @@ export function createGameRouter(db: Database.Database, config: AppConfig): Rout
       ministries,
       leaderboard,
       ownMinistry,
+      decisionEditable: gameStatus === "in_progress" && roundStatus !== "processed",
     };
     res.json(dto);
   });

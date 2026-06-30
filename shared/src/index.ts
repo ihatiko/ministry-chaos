@@ -91,6 +91,19 @@ export interface Decision {
   submittedAt: string;
 }
 
+// Полезная нагрузка формы решения (то, что отправляет министр)
+export interface DecisionInput {
+  mainProblem: string;
+  action: string;
+  style: ExecutionStyle;
+  successCriteria: string;
+  risk: string;
+  publicExplanation: string;
+}
+
+// Решение в том виде, в каком оно уходит на клиент
+export type DecisionView = Decision;
+
 // Контракт ответа модели после раунда (round-result.schema.md)
 export interface RoundResult {
   monthSummary: string;
@@ -144,6 +157,8 @@ export interface GameStateDTO {
   ministries: MinistrySummary[];
   leaderboard: LeaderboardEntry[];
   ownMinistry: MinistryDetail | null;
+  // true, если идёт игра и текущий раунд ещё не обработан — форму решения можно менять
+  decisionEditable: boolean;
 }
 
 // Запись истории для министра (без сырых решений других министров)
