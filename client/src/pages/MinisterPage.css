@@ -9,32 +9,33 @@
   padding: 0 24px;
 }
 
-/* ---------- top bar ---------- */
+/* ---------- гриф-шапка (на «столе») ---------- */
 .dash__bar {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: oklch(0.16 0.018 255 / 0.82);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: rgba(33, 29, 22, 0.94);
+  border-bottom: 2px solid var(--stamp);
 }
 
 .dash__bar-in {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 64px;
+  height: 62px;
 }
 
 .dash__word {
-  font-family: var(--serif);
+  font-family: var(--disp);
   font-weight: 700;
-  font-size: 19px;
-  letter-spacing: -0.01em;
+  font-size: 20px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--paper);
 }
 
 .dash__word b {
-  color: var(--accent);
+  color: var(--stamp);
 }
 
 .dash__spacer {
@@ -45,50 +46,56 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
-  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--paper-faint);
 }
 
 .dash__av {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--surface-2);
+  background: var(--paper);
   border: 1px solid var(--line);
-  font-family: var(--serif);
-  font-weight: 600;
+  font-family: var(--disp);
+  font-weight: 700;
   color: var(--ink);
 }
 
 .dash__out {
-  font-family: inherit;
-  color: var(--faint);
-  font-size: 13px;
+  font-family: var(--disp);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--paper-faint);
+  font-size: 12px;
   background: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  padding: 6px 12px;
+  border: 1px solid #5a4f3a;
+  border-radius: var(--r);
+  padding: 5px 11px;
   cursor: pointer;
   transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
 }
 
 .dash__out:hover {
-  color: var(--ink);
-  border-color: var(--accent-line);
+  color: var(--paper);
+  border-color: var(--stamp);
 }
 
 .dash__refresh {
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-dim);
-  border: 1px solid var(--accent-line);
-  border-radius: var(--r-pill);
-  padding: 6px 14px;
+  font-family: var(--disp);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--paper);
+  background: var(--stamp);
+  border: none;
+  border-radius: var(--r);
+  padding: 7px 14px;
   cursor: pointer;
+  box-shadow: var(--visa-shadow);
 }
 
 .dash__refresh:disabled {
@@ -96,21 +103,70 @@
   cursor: default;
 }
 
-/* ---------- hero / city ---------- */
+/* ---------- герой: «аэрофотоснимок из дела» ---------- */
 .dash__hero {
   position: relative;
   margin-top: 24px;
-  border-radius: 20px;
-  overflow: hidden;
+  background: var(--paper);
   border: 1px solid var(--line);
-  background: var(--bg-2);
+  box-shadow: var(--sheet-shadow);
+  padding: 22px 22px 26px;
+}
+
+.dash__hero::before {
+  content: "ДЕЛО № МХ-12 · ГРИФ: ХАОС";
+  position: absolute;
+  top: 9px;
+  right: 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--muted);
 }
 
 .dash__city {
   position: relative;
   width: 100%;
-  aspect-ratio: 1180 / 460;
+  aspect-ratio: 1180 / 440;
   min-height: 320px;
+  border: 6px solid #fbf7ee;
+  box-shadow: 2px 3px 12px rgba(0, 0, 0, 0.4);
+  transform: rotate(-1.5deg);
+  overflow: hidden;
+  background: #0d0f14;
+  margin-top: 8px;
+}
+
+/* угловой штамп на фото */
+.dash__city::after {
+  content: "ГРИФ: ХАОС";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  font-family: var(--disp);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-size: 12px;
+  color: var(--stamp);
+  border: 2px solid var(--stamp);
+  padding: 2px 7px;
+  transform: rotate(6deg);
+  background: rgba(251, 247, 238, 0.78);
+  pointer-events: none;
+}
+
+/* подпись под фото */
+.dash__city::before {
+  content: "рис. 1 — столица, аэросъёмка";
+  position: absolute;
+  left: 2px;
+  bottom: -22px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  z-index: 4;
 }
 
 .dash__city-skeleton {
@@ -118,96 +174,101 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--faint);
+  color: var(--paper-faint);
   font-family: var(--mono);
   font-size: 13px;
-  background: var(--bg-2);
+  background: #0d0f14;
 }
 
 .dash__hero-grad {
   position: absolute;
-  inset: 0;
+  left: 28px;
+  right: 28px;
+  top: 30px;
+  height: 44%;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    transparent 38%,
-    oklch(0.16 0.018 255 / 0.35) 64%,
-    var(--bg-2) 99%
+    rgba(13, 15, 20, 0.6),
+    transparent
   );
 }
 
 .dash__hero-top {
   position: absolute;
-  left: 28px;
-  top: 24px;
-  right: 28px;
+  left: 40px;
+  top: 38px;
+  right: 40px;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
   pointer-events: none;
+  z-index: 3;
 }
 
 .dash__country h1 {
-  font-family: var(--serif);
+  font-family: var(--disp);
   font-weight: 700;
   font-size: clamp(28px, 4vw, 46px);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-  line-height: 1.04;
-  text-shadow: 0 4px 30px oklch(0 0 0 / 0.65);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  line-height: 1.02;
+  color: #fbf7ee;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.8);
 }
 
 .dash__country p {
-  color: var(--muted);
-  max-width: 52ch;
-  margin-top: 10px;
-  font-size: 14.5px;
-  text-wrap: pretty;
-  text-shadow: 0 2px 14px oklch(0 0 0 / 0.7);
+  color: #f0e8d4;
+  max-width: 48ch;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
 }
 
 .dash__event {
-  max-width: 300px;
+  max-width: 280px;
   text-align: right;
+  background: rgba(251, 247, 238, 0.92);
+  border: 1px solid var(--line);
+  padding: 7px 10px;
 }
 
 .dash__event-lab {
-  font-family: var(--mono);
+  font-family: var(--disp);
   font-size: 11px;
-  letter-spacing: 0.08em;
-  color: var(--faint);
+  letter-spacing: 1px;
+  color: var(--stamp);
   text-transform: uppercase;
+  font-weight: 700;
 }
 
 .dash__event-txt {
-  margin-top: 6px;
-  font-size: 14px;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 12.5px;
   color: var(--ink);
-  font-style: italic;
-  font-family: var(--serif);
-  text-shadow: 0 2px 14px oklch(0 0 0 / 0.7);
 }
 
-/* country metrics ribbon */
+/* коробки показателей страны — под фото, на бумаге */
 .dash__metrics {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: static;
+  margin-top: 34px;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 1px;
-  background: var(--line);
+  gap: 8px;
+  background: none;
 }
 
 .dash__metric {
-  background: oklch(0.16 0.018 255 / 0.78);
-  backdrop-filter: blur(6px);
-  padding: 12px 14px 13px;
+  background: none;
+  padding: 0;
+  backdrop-filter: none;
 }
 
-/* ---------- main grid ---------- */
+/* ---------- основная сетка ---------- */
 .dash__grid {
   display: grid;
   grid-template-columns: 1.7fr 1fr;
@@ -223,27 +284,27 @@
   min-width: 0;
 }
 
-/* ministry card internals */
+/* карточка своего министерства */
 .dash__badges {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .dash__badge {
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
-  background: var(--bg-2);
+  background: var(--paper-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 11px;
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
 }
 
 .dash__badge b {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .dash__cols {
@@ -253,41 +314,45 @@
 }
 
 .dash__cols h3 {
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-family: var(--disp);
+  font-size: 13px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
-  color: var(--faint);
-  margin-bottom: 9px;
-  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
 }
 
 .dash__li {
   display: flex;
-  gap: 9px;
-  font-size: 14px;
-  color: var(--muted);
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
   padding: 5px 0;
   align-items: flex-start;
+  border-bottom: 1px dotted var(--line);
 }
 
 .dash__li .ic {
-  color: var(--warn);
-  margin-top: 2px;
+  color: var(--stamp);
+  margin-top: 1px;
   flex: none;
 }
 
 .dash__li.good .ic {
-  color: var(--good);
+  color: var(--ok);
 }
 
 .dash__summary {
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
-  font-family: var(--serif);
-  font-size: 15px;
+  font-family: var(--mono);
+  font-size: 13.5px;
   color: var(--ink);
-  font-style: italic;
+  line-height: 1.6;
 }
 
 .dash__probs {
@@ -300,86 +365,61 @@
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  font-size: 13px;
-  color: var(--muted);
-  background: var(--bg-2);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--paper-2);
   border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 8px 11px;
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
 }
 
 .dash__prob .ic {
-  color: var(--warn);
-}
-
-/* history */
-.dash__hist .row {
-  padding: 11px 0;
-  border-top: 1px solid var(--line);
-  display: flex;
-  gap: 12px;
-  font-size: 13.5px;
-}
-
-.dash__hist .row:first-child {
-  border-top: none;
-}
-
-.dash__hist .mo {
-  font-family: var(--mono);
-  color: var(--faint);
-  font-size: 12px;
-  flex: none;
-  width: 56px;
-}
-
-.dash__hist .ev {
-  color: var(--muted);
+  color: var(--stamp);
 }
 
 .dash__empty {
-  color: var(--faint);
-  font-size: 14px;
-  font-style: italic;
-  font-family: var(--serif);
-}
-
-/* decision stub */
-.dash__stub-note {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
+  font-family: var(--mono);
 }
 
-/* states */
+/* состояния (на «столе») */
 .dash__state {
   max-width: 1180px;
   margin: 0 auto;
   padding: 64px 24px;
   text-align: center;
-  color: var(--muted);
+  color: var(--paper);
+  font-family: var(--mono);
 }
 
 .dash__state h2 {
-  font-family: var(--serif);
+  font-family: var(--disp);
   font-size: 22px;
-  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--paper);
   margin-bottom: 10px;
 }
 
 .dash__retry {
   margin-top: 18px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-dim);
-  border: 1px solid var(--accent-line);
-  border-radius: 11px;
+  font-family: var(--disp);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--paper);
+  background: var(--stamp);
+  border: none;
+  border-radius: var(--r);
   padding: 10px 18px;
   cursor: pointer;
+  box-shadow: var(--visa-shadow);
 }
 
-/* ---------- responsive ---------- */
+/* ---------- адаптив ---------- */
 @media (max-width: 920px) {
   .dash__grid {
     grid-template-columns: 1fr;
@@ -389,17 +429,31 @@
   }
   .dash__hero-top {
     position: static;
-    padding: 18px 18px 0;
+    padding: 0;
     flex-direction: column;
     gap: 10px;
+    margin-bottom: 14px;
+  }
+  .dash__hero-grad {
+    display: none;
+  }
+  .dash__country h1,
+  .dash__country p {
+    color: var(--ink);
+    text-shadow: none;
   }
   .dash__event {
     text-align: left;
     max-width: none;
   }
   .dash__city {
+    transform: none;
+    border-width: 4px;
     aspect-ratio: 16 / 11;
     min-height: 260px;
+  }
+  .dash__city::before {
+    bottom: -20px;
   }
 }
 

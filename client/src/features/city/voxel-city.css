@@ -11,64 +11,76 @@
   height: 100% !important;
 }
 
-/* поповер карточки чужого министерства по тапу */
+/* поповер карточки чужого министерства по тапу — «справка из дела» */
 .voxel__popover {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  background: oklch(0.1 0.01 255 / 0.4);
+  background: rgba(13, 11, 8, 0.45);
   z-index: 4;
 }
 
 .voxel__pop-card {
-  background: var(--surface);
+  background: var(--paper);
+  color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--r);
   padding: 18px 20px;
   max-width: 320px;
-  box-shadow: 0 18px 50px oklch(0 0 0 / 0.5);
+  box-shadow: var(--sheet-shadow);
 }
 
 .voxel__pop-name {
-  font-family: var(--serif);
-  font-weight: 600;
+  font-family: var(--disp);
+  font-weight: 700;
   font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
   margin-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 6px;
 }
 
 .voxel__pop-row {
-  font-size: 13.5px;
+  font-family: var(--mono);
+  font-size: 13px;
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .voxel__pop-row b {
   color: var(--ink);
-  font-family: var(--mono);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .voxel__pop-tag {
   font-family: var(--mono);
-  font-size: 11px;
-  color: var(--faint);
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px solid var(--muted);
+  border-radius: var(--r-sm);
+  padding: 0 5px;
   margin-left: 8px;
+  text-transform: uppercase;
 }
 
 .voxel__pop-close {
   margin-top: 14px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--faint);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  padding: 6px 14px;
+  font-family: var(--disp);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 12px;
+  color: var(--paper);
+  background: var(--ink);
+  border: none;
+  border-radius: var(--r);
+  padding: 7px 14px;
   cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
 }
 
 .voxel__pop-close:hover {
-  color: var(--ink);
-  border-color: var(--accent-line);
+  background: var(--stamp);
 }

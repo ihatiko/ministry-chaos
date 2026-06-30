@@ -52,7 +52,7 @@ export function LoginPage() {
             {error}
           </div>
           <button className="login__btn" type="submit" disabled={busy || pin.length === 0}>
-            {busy ? "Входим…" : "Войти"}
+            {busy ? "Входим…" : "Войти в дело"}
           </button>
         </form>
       </div>

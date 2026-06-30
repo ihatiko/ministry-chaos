@@ -3,60 +3,78 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background:
-    radial-gradient(
-      120% 80% at 50% -10%,
-      oklch(0.24 0.035 60 / 0.5),
-      transparent 60%
-    ),
-    var(--bg);
 }
 
 .login__card {
+  position: relative;
   width: 100%;
-  max-width: 380px;
-  background: var(--surface);
+  max-width: 390px;
+  background: var(--paper);
+  color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 36px 32px 32px;
-  box-shadow: 0 24px 60px oklch(0 0 0 / 0.45);
+  padding: 34px 30px 30px;
+  box-shadow: var(--sheet-shadow);
+}
+
+/* угловой штамп «ДОПУСК» */
+.login__card::before {
+  content: "ДОПУСК";
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  font-family: var(--disp);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-size: 13px;
+  color: var(--stamp);
+  border: 3px solid var(--stamp);
+  padding: 2px 9px;
+  transform: rotate(-5deg);
+  opacity: 0.9;
 }
 
 .login__brand {
-  font-family: var(--serif);
+  font-family: var(--disp);
   font-weight: 700;
   font-size: 28px;
-  letter-spacing: -0.02em;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
   line-height: 1.05;
-  text-wrap: balance;
+  max-width: 8ch;
 }
 
 .login__brand b {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--stamp);
 }
 
 .login__sub {
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-family: var(--mono);
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 
 .login__form {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .login__label {
   display: block;
-  font-size: 13px;
-  color: var(--muted);
+  font-family: var(--disp);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
   margin-bottom: 8px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .login__pin {
   width: 100%;
-  background: var(--bg-2);
+  background: var(--paper-2);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
@@ -65,45 +83,48 @@
   font-size: 22px;
   letter-spacing: 0.5em;
   text-align: center;
-  transition:
-    border-color 0.18s var(--ease),
-    box-shadow 0.18s var(--ease);
+  transition: border-color 0.18s var(--ease);
 }
 
 .login__pin::placeholder {
-  color: var(--faint);
+  color: var(--muted);
   letter-spacing: 0.4em;
 }
 
 .login__pin:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-dim);
+  border-color: var(--stamp);
+  box-shadow: 0 0 0 2px var(--accent-dim);
 }
 
 .login__error {
   margin-top: 14px;
-  color: var(--bad);
-  font-size: 13.5px;
+  color: var(--stamp);
+  font-family: var(--mono);
+  font-size: 13px;
   min-height: 18px;
 }
 
 .login__btn {
   width: 100%;
   margin-top: 18px;
-  font-family: inherit;
+  font-family: var(--disp);
   font-size: 15px;
-  font-weight: 600;
-  border: 1px solid transparent;
-  border-radius: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  border: none;
+  border-radius: var(--r);
   padding: 13px 22px;
   cursor: pointer;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--stamp);
+  color: var(--paper);
+  box-shadow: var(--visa-shadow);
   transition: opacity 0.18s var(--ease);
 }
 
 .login__btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: default;
+  box-shadow: none;
 }
