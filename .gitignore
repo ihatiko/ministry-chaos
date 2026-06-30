@@ -3,3 +3,5 @@ data/
 *.db
 .env
 dist/
+.DS_Store
+**/.DS_Store
