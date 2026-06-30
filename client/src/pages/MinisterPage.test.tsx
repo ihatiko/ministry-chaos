@@ -101,13 +101,13 @@ describe("MinisterPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("рисует лидерборд из 12 строк с тегом бота и подсветкой себя", async () => {
+  it("рисует лидерборд из 8 строк с тегом бота и подсветкой себя", async () => {
     const { container } = renderPage();
     await screen.findByText("Вымышляндия");
 
     const board = container.querySelector(".leaderboard")!;
-    expect(board.querySelectorAll(".lead")).toHaveLength(12);
-    expect(within(board as HTMLElement).getAllByText("бот").length).toBe(3);
+    expect(board.querySelectorAll(".lead")).toHaveLength(8);
+    expect(within(board as HTMLElement).getAllByText("бот").length).toBe(2);
     expect(within(board as HTMLElement).getByText("вы")).toBeInTheDocument();
     expect(board.querySelector(".lead--me")).not.toBeNull();
   });
@@ -154,7 +154,7 @@ describe("MinisterPage", () => {
       mostUsefulMinister: { ministryId: "digital", reason: "Чинил то, что ломалось." },
       mostDangerousMinister: { ministryId: "security", reason: "Перегибал с контролем." },
       chaosSource: { ministryId: "ecology", reason: "Игнорировал экологию." },
-      bestCrisisManager: { ministryId: "finance", reason: "Гасил панику." },
+      bestCrisisManager: { ministryId: "infrastructure", reason: "Гасил панику." },
       yearReview: "Год вышел ровным.",
     };
     routeFetch({ game, history: [], final });

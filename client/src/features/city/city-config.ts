@@ -1,4 +1,4 @@
-// Визуальная конфигурация воксель-города: облик 12 министерств-ориентиров и
+// Визуальная конфигурация воксель-города: облик 8 министерств-ориентиров и
 // пулы реплик жителей по настроению страны. Перенесено из мокапа voxel-city.html.
 import type { CountryMood } from "../../shared/country-status.js";
 
@@ -48,10 +48,6 @@ export const MINISTRY_VISUALS: Record<string, MinistryVisual> = {
   infrastructure: { color: 0xc77b3a, topper: "crane", emblem: "gear" },
   foreign: { color: 0x6b8ad8, topper: "flag", emblem: "globe" },
   ecology: { color: 0x6fb86a, topper: "green", emblem: "leaf" },
-  finance: { color: 0x5fc7b0, topper: "dome", emblem: "dollar" },
-  justice: { color: 0xb06bd8, topper: "columns", emblem: "scales" },
-  culture: { color: 0xd86b9a, topper: "dome", emblem: "masks" },
-  agriculture: { color: 0x9ab84d, topper: "silo", emblem: "wheat" },
 };
 
 const FALLBACK_VISUAL: MinistryVisual = {

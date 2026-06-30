@@ -14,10 +14,6 @@ export const MINISTRIES: Array<[string, string, boolean]> = [
   ["infrastructure", "Министерство инфраструктуры", false],
   ["foreign", "Министерство внешних связей", false],
   ["ecology", "Министерство экологии и ресурсов", true],
-  ["finance", "Министерство финансов", false],
-  ["justice", "Министерство юстиции", false],
-  ["culture", "Министерство культуры", false],
-  ["agriculture", "Министерство сельского хозяйства", true],
 ];
 
 export function makeSetupView(): AdminSetupView {

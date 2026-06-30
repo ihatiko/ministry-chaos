@@ -14,13 +14,9 @@ const MINISTRIES: Array<[string, string]> = [
   ["infrastructure", "Министерство инфраструктуры"],
   ["foreign", "Министерство внешних связей"],
   ["ecology", "Министерство экологии и ресурсов"],
-  ["finance", "Министерство финансов"],
-  ["justice", "Министерство юстиции"],
-  ["culture", "Министерство культуры"],
-  ["agriculture", "Министерство сельского хозяйства"],
 ];
 
-const BOTS = new Set(["security", "ecology", "agriculture"]);
+const BOTS = new Set(["security", "ecology"]);
 
 const ownMinistry: MinistryDetail = {
   id: "digital",

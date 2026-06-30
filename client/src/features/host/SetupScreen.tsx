@@ -34,7 +34,7 @@ function validate(countryName: string, rows: MinistryRow[]): Validation {
   const countryBad = countryName.trim().length === 0;
   if (countryBad) messages.push("Название страны не может быть пустым.");
 
-  // Уникальность PIN считаем по всем 12 министерствам (как на сервере: у бота
+  // Уникальность PIN считаем по всем 8 министерствам (как на сервере: у бота
   // тоже есть пользователь с PIN, и он должен оставаться уникальным).
   const pinCounts = new Map<string, number>();
   for (const r of rows) {
@@ -83,7 +83,7 @@ interface SetupScreenProps {
   onStarted: () => void | Promise<void>;
 }
 
-/** Экран настройки игры (фаза setup): страна + 12 министерств, сохранение и старт. */
+/** Экран настройки игры (фаза setup): страна + 8 министерств, сохранение и старт. */
 export function SetupScreen({ onStarted }: SetupScreenProps) {
   const [countryName, setCountryName] = useState("");
   const [countrySummary, setCountrySummary] = useState("");

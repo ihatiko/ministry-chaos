@@ -16,7 +16,7 @@ const DECISION_FIELDS: Array<{ key: keyof Decision; label: string }> = [
   { key: "publicExplanation", label: "Объяснение обществу" },
 ];
 
-/** «Ходы раунда»: 12 министерств, кто сдал решение; раскрытие 6 полей по клику. */
+/** «Ходы раунда»: 8 министерств, кто сдал решение; раскрытие 6 полей по клику. */
 export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
   const [open, setOpen] = useState<Set<string>>(new Set());
 

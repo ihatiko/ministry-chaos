@@ -82,13 +82,13 @@ describe("HostPage — фаза setup", () => {
     });
   });
 
-  it("рендерит 12 министерств с полями имя/PIN и тоггл «Живой/Бот»", async () => {
+  it("рендерит 8 министерств с полями имя/PIN и тоггл «Живой/Бот»", async () => {
     renderHost();
     await screen.findByText("Настройка игры");
 
-    // 12 переключателей типа игрока (по одному «Живой» на министерство)
-    expect(screen.getAllByRole("button", { name: "Живой" })).toHaveLength(12);
-    expect(screen.getAllByRole("button", { name: "Бот" })).toHaveLength(12);
+    // 8 переключателей типа игрока (по одному «Живой» на министерство)
+    expect(screen.getAllByRole("button", { name: "Живой" })).toHaveLength(8);
+    expect(screen.getAllByRole("button", { name: "Бот" })).toHaveLength(8);
     // имя/PIN министерства-цифры (живой) присутствуют
     expect(screen.getByLabelText("Название министерства 1")).toBeInTheDocument();
     expect(screen.getByLabelText("PIN 1")).toBeInTheDocument();
@@ -169,10 +169,10 @@ describe("HostPage — фаза in_progress (пульт)", () => {
     renderHost();
     await screen.findByText("Управление раундом");
 
-    expect(await screen.findByText("2 из 12 сдали")).toBeInTheDocument();
+    expect(await screen.findByText("2 из 8 сдали")).toBeInTheDocument();
     const subs = screen.getAllByText("сдал");
     expect(subs.length).toBe(2);
-    expect(screen.getAllByText("не сдал").length).toBe(10);
+    expect(screen.getAllByText("не сдал").length).toBe(6);
   });
 
   it("«Обработать раунд» вызывает POST; при 422 показывает сообщение и «Повторить»", async () => {
@@ -274,7 +274,7 @@ describe("HostPage — фаза in_progress (пульт)", () => {
           mostUsefulMinister: { ministryId: "digital", reason: "ок" },
           mostDangerousMinister: { ministryId: "security", reason: "ок" },
           chaosSource: { ministryId: "ecology", reason: "ок" },
-          bestCrisisManager: { ministryId: "finance", reason: "ок" },
+          bestCrisisManager: { ministryId: "infrastructure", reason: "ок" },
           yearReview: "Год ровный.",
         },
       }),

@@ -7,12 +7,12 @@ const ministries: MinistrySummary[] = [
   { id: "economy", name: "Министерство экономики", isBot: false, reputation: 60, influence: 55, visibility: 50, problemsCount: 1 },
   { id: "security", name: "Министерство безопасности", isBot: true, reputation: 40, influence: 45, visibility: 60, problemsCount: 2 },
   { id: "ecology", name: "Министерство экологии и ресурсов", isBot: false, reputation: 38, influence: 41, visibility: 33, problemsCount: 3 },
-  { id: "finance", name: "Министерство финансов", isBot: false, reputation: 52, influence: 49, visibility: 44, problemsCount: 0 },
+  { id: "infrastructure", name: "Министерство инфраструктуры", isBot: false, reputation: 52, influence: 49, visibility: 44, problemsCount: 0 },
 ];
 
 const leaderboard: LeaderboardEntry[] = [
   { ministerId: "u-economy", name: "Министр экономики", ministryId: "economy", capital: 24 },
-  { ministerId: "u-finance", name: "Министр финансов", ministryId: "finance", capital: 11 },
+  { ministerId: "u-infrastructure", name: "Министр инфраструктуры", ministryId: "infrastructure", capital: 11 },
 ];
 
 function baseReport(): FinalReport {
@@ -22,7 +22,7 @@ function baseReport(): FinalReport {
     mostUsefulMinister: { ministryId: "economy", reason: "Запустил реформы без паники." },
     mostDangerousMinister: { ministryId: "security", reason: "Раздувал угрозы ради влияния." },
     chaosSource: { ministryId: "ecology", reason: "Срывал сроки и плодил проблемы." },
-    bestCrisisManager: { ministryId: "finance", reason: "Погасил валютную панику за неделю." },
+    bestCrisisManager: { ministryId: "infrastructure", reason: "Погасил валютную панику за неделю." },
     yearReview: "Год начался тревожно.\n\nНо к декабрю страна выровнялась.",
   };
 }
@@ -74,7 +74,7 @@ describe("FinalReportView", () => {
     report.collapseExplanation = {
       whyNoWinner: "Никто не набрал доверия — все тянули одеяло.",
       mainCulprit: "Министерство безопасности раскачивало панику.",
-      whoTriedToSave: "Министерство финансов гасило пожары в одиночку.",
+      whoTriedToSave: "Министерство инфраструктуры гасило пожары в одиночку.",
       lesson: "Без координации даже сильные тонут вместе.",
     };
 
@@ -85,7 +85,7 @@ describe("FinalReportView", () => {
 
     expect(screen.getByText("Никто не набрал доверия — все тянули одеяло.")).toBeInTheDocument();
     expect(screen.getByText("Министерство безопасности раскачивало панику.")).toBeInTheDocument();
-    expect(screen.getByText("Министерство финансов гасило пожары в одиночку.")).toBeInTheDocument();
+    expect(screen.getByText("Министерство инфраструктуры гасило пожары в одиночку.")).toBeInTheDocument();
     expect(screen.getByText("Без координации даже сильные тонут вместе.")).toBeInTheDocument();
     expect(screen.getByText("Коллапс государства")).toBeInTheDocument();
 
