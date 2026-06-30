@@ -128,18 +128,22 @@ export function MinisterPage() {
           {/* HERO: воксель-город + наложение */}
           <div className="dash__hero">
             <div className="dash__city">
-              <Suspense
-                fallback={
-                  <div className="dash__city-skeleton">сборка города…</div>
-                }
-              >
-                <VoxelCity
-                  countryStatus={game.country.status}
-                  ministries={game.ministries}
-                  ownMinistryId={game.ownMinistry?.id ?? null}
-                  onFocusOwn={focusOwn}
-                />
-              </Suspense>
+              {/* В финале город живёт только в FinalReportPanel — здесь его не монтируем,
+                  чтобы не плодить второй WebGL-контекст (перф). */}
+              {game.gameStatus !== "finalized" && (
+                <Suspense
+                  fallback={
+                    <div className="dash__city-skeleton">сборка города…</div>
+                  }
+                >
+                  <VoxelCity
+                    countryStatus={game.country.status}
+                    ministries={game.ministries}
+                    ownMinistryId={game.ownMinistry?.id ?? null}
+                    onFocusOwn={focusOwn}
+                  />
+                </Suspense>
+              )}
             </div>
             <div className="dash__hero-grad" />
 
