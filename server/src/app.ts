@@ -9,6 +9,7 @@ import { createAuthRouter } from "./routes/auth.js";
 import { createGameRouter } from "./routes/game.js";
 import { createDecisionRouter } from "./routes/decision.js";
 import { createAdminRouter } from "./routes/admin.js";
+import { createFinalRouter } from "./routes/final.js";
 
 export interface AppOptions {
   db: Database.Database;
@@ -47,6 +48,9 @@ export function createApp(options: AppOptions): Express {
 
   // API ведущего (админка) — после auth, до статики
   app.use("/api/admin", createAdminRouter(db, config, getProvider));
+
+  // API чтения финального отчёта (любая роль) — после auth, до статики
+  app.use("/api", createFinalRouter(db, config));
 
   if (clientDir && existsSync(clientDir)) {
     app.use(express.static(clientDir));

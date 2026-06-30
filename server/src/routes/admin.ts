@@ -18,6 +18,7 @@ import {
 import { getDecisionsForRound } from "../game/decision-repo.js";
 import { getUserById } from "../auth/users-repo.js";
 import { processRound, RoundProcessingError } from "../round/process-round.js";
+import { finalizeGame, FinalizeError } from "../round/finalize.js";
 import { resetGame } from "../seed.js";
 import { loadSeed } from "../seed-loader.js";
 
@@ -202,6 +203,31 @@ export function createAdminRouter(
       // Прочее (сеть / ключ DeepSeek / парс ответа модели): движок уже откатил
       // транзакцию и вернул раунд в 'ready'. Не роняем сервер 500-кой — отдаём
       // понятное сообщение с пометкой retriable, чтобы ведущий мог повторить.
+      const msg = e instanceof Error ? e.message : String(e);
+      res.status(502).json({
+        error: `Ошибка вызова языковой модели: ${msg}`,
+        retriable: true,
+      });
+    }
+  });
+
+  // Финализировать игру после обработанного 12-го раунда
+  router.post("/finalize", async (_req, res) => {
+    try {
+      const report = await finalizeGame(db, getProvider(), config);
+      res.json({ report });
+    } catch (e) {
+      if (e instanceof FinalizeError) {
+        // Игра не готова к финалу или уже финализирована — конфликт состояния.
+        res.status(409).json({ error: e.message });
+        return;
+      }
+      if (e instanceof RoundProcessingError) {
+        // Невалидный ответ модели даже после repair — состояние не тронуто, можно повторить.
+        res.status(422).json({ error: e.message, retriable: true });
+        return;
+      }
+      // Прочее (сеть / ключ DeepSeek): отдаём понятное сообщение с пометкой retriable.
       const msg = e instanceof Error ? e.message : String(e);
       res.status(502).json({
         error: `Ошибка вызова языковой модели: ${msg}`,
