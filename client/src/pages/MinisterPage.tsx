@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { GameStateDTO, MinistryDetail } from "@moc/shared";
+import type { GameStateDTO, HistoryEntry, MinistryDetail } from "@moc/shared";
 import { COUNTRY_METRIC_KEYS } from "@moc/shared";
 import { useAuth } from "../features/auth/auth-context.js";
 import { api, ApiError } from "../shared/api/client.js";
@@ -11,6 +11,8 @@ import {
 } from "../shared/country-status.js";
 import { Card, Leaderboard, MetricBar, Pill, StatPill } from "../shared/ui/index.js";
 import { DecisionForm } from "../features/decision/DecisionForm.js";
+import { HistoryTimeline } from "../features/history/HistoryTimeline.js";
+import { FinalReportPanel } from "../features/final/FinalReportPanel.js";
 import "./MinisterPage.css";
 
 // Воксель-город грузится лениво: WebGL не нужен на первом кадре и не мешает тестам.
@@ -33,6 +35,7 @@ export function MinisterPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [game, setGame] = useState<GameStateDTO | null>(null);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ownCardRef = useRef<HTMLDivElement>(null);
@@ -41,7 +44,12 @@ export function MinisterPage() {
     setLoading(true);
     setError(null);
     try {
-      setGame(await api<GameStateDTO>("/game"));
+      const [g, h] = await Promise.all([
+        api<GameStateDTO>("/game"),
+        api<HistoryEntry[]>("/history"),
+      ]);
+      setGame(g);
+      setHistory(h);
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
@@ -115,6 +123,8 @@ export function MinisterPage() {
 
       {game && (
         <div className="dash__wrap">
+          {game.gameStatus === "finalized" && <FinalReportPanel game={game} />}
+
           {/* HERO: воксель-город + наложение */}
           <div className="dash__hero">
             <div className="dash__city">
@@ -211,7 +221,11 @@ export function MinisterPage() {
               </Card>
 
               <Card title="История года">
-                <p className="dash__empty">Ещё не было раундов.</p>
+                <HistoryTimeline
+                  entries={history}
+                  ministries={game.ministries}
+                  ownMinisterId={user?.id ?? null}
+                />
               </Card>
             </div>
           </div>

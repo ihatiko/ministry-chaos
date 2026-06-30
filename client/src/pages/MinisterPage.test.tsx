@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { FinalReport, GameStateDTO, HistoryEntry } from "@moc/shared";
 import { makeGameState } from "../test/game-fixture.js";
 
 // WebGL в jsdom не работает — мокаем воксель-город заглушкой.
@@ -33,17 +34,32 @@ function renderPage() {
   );
 }
 
+// Маршрутизация fetch по URL: /game, /history, /final.
+function routeFetch(opts: {
+  game: GameStateDTO;
+  history?: HistoryEntry[];
+  final?: FinalReport;
+}) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = url.replace(/^\/api/, "").split("?")[0];
+      if (path === "/history") {
+        return { ok: true, status: 200, json: async () => opts.history ?? [] };
+      }
+      if (path === "/final") {
+        return opts.final
+          ? { ok: true, status: 200, json: async () => ({ report: opts.final }) }
+          : { ok: false, status: 404, json: async () => ({ error: "нет финала" }) };
+      }
+      return { ok: true, status: 200, json: async () => opts.game };
+    }),
+  );
+}
+
 describe("MinisterPage", () => {
   beforeEach(() => {
-    const game = makeGameState();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        json: async () => game,
-      })),
-    );
+    routeFetch({ game: makeGameState() });
   });
 
   afterEach(() => {
@@ -100,5 +116,56 @@ describe("MinisterPage", () => {
     renderPage();
     expect(await screen.findByText("Ещё не было раундов.")).toBeInTheDocument();
     expect(await screen.findByTestId("voxel-stub")).toBeInTheDocument();
+  });
+
+  it("наполняет историю года из GET /history", async () => {
+    const history: HistoryEntry[] = [
+      {
+        roundNumber: 1,
+        monthSummary: "Первый месяц прошёл спокойно.",
+        externalEvent: "Засуха на юге.",
+        countryChanges: { economy: 2 },
+        ratingSnapshot: [
+          { ministerId: "u-digital", name: "Министр цифры", ministryId: "digital", capital: 4 },
+        ],
+        ownMinistryChange: { summary: "Запустили новый портал." },
+      },
+    ];
+    routeFetch({ game: makeGameState(), history });
+    renderPage();
+
+    expect(
+      await screen.findByText("Первый месяц прошёл спокойно."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("«Засуха на юге.»")).toBeInTheDocument();
+    expect(screen.getByText("Запустили новый портал.")).toBeInTheDocument();
+    expect(screen.queryByText("Ещё не было раундов.")).not.toBeInTheDocument();
+  });
+
+  it("при finalized грузит и показывает финальный отчёт", async () => {
+    const game: GameStateDTO = {
+      ...makeGameState(),
+      gameStatus: "finalized",
+      round: { number: 12, status: "processed" },
+    };
+    const final: FinalReport = {
+      countryOutcome: "стабильность",
+      primeMinister: { ministryId: "digital", reason: "Удержал доверие к госуслугам." },
+      mostUsefulMinister: { ministryId: "digital", reason: "Чинил то, что ломалось." },
+      mostDangerousMinister: { ministryId: "security", reason: "Перегибал с контролем." },
+      chaosSource: { ministryId: "ecology", reason: "Игнорировал экологию." },
+      bestCrisisManager: { ministryId: "finance", reason: "Гасил панику." },
+      yearReview: "Год вышел ровным.",
+    };
+    routeFetch({ game, history: [], final });
+    renderPage();
+
+    expect(await screen.findByText("Игра завершена")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText("Премьер-министр")).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByText("Удержал доверие к госуслугам."),
+    ).toBeInTheDocument();
   });
 });
