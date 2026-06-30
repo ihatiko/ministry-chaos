@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Министерство хаоса — воксельный город</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --status: oklch(0.80 0.135 78);
+    --ink:#f3f0ea; --muted:#b9b3a6;
+    --serif:'Spectral',Georgia,serif; --sans:'Inter',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:var(--sans);color:var(--ink);overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 78% 8%, #6b4a2e 0%, #43352f 28%, #241e26 60%, #14121b 100%);}
+  #scene{position:fixed;inset:0;display:block}
+  .ui{position:fixed;inset:0;pointer-events:none}
+  /* top bar */
+  .bar{position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;gap:18px;
+    padding:0 26px;background:linear-gradient(to bottom, rgba(10,8,14,.66), rgba(10,8,14,0));}
+  .word{font-family:var(--serif);font-weight:700;font-size:19px}
+  .word b{color:var(--status)}
+  .sp{flex:1}
+  .chip{font-family:var(--mono);font-size:13px;color:var(--muted);border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:6px 13px}
+  .chip b{color:var(--ink)}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.02em;
+    color:var(--status);background:rgba(220,170,70,.14);border:1px solid rgba(220,170,70,.4);
+    border-radius:999px;padding:6px 13px}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--status);box-shadow:0 0 12px var(--status)}
+  /* country title */
+  .title{position:absolute;left:30px;top:84px;max-width:46ch}
+  .title h1{font-family:var(--serif);font-weight:700;font-size:clamp(34px,4.4vw,52px);letter-spacing:-.02em;
+    text-shadow:0 4px 30px rgba(0,0,0,.6)}
+  .title p{color:var(--muted);margin-top:8px;font-size:14.5px;max-width:42ch;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+  /* metrics ribbon */
+  .ribbon{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(8,1fr);
+    gap:1px;background:rgba(255,255,255,.07);
+    backdrop-filter:blur(6px);}
+  .m{background:rgba(14,12,18,.62);padding:11px 14px 13px}
+  .m .k{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
+  .m .k b{font-family:var(--mono);font-size:15px;color:var(--ink)}
+  .m .t{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:7px;overflow:hidden}
+  .m .f{height:100%;border-radius:2px}
+  .hint{position:absolute;right:26px;top:84px;text-align:right;font-size:12px;color:var(--muted);
+    font-family:var(--mono);text-shadow:0 2px 10px #000}
+  .loading{position:fixed;inset:0;display:grid;place-items:center;font-family:var(--mono);color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="loading" id="load">сборка города…</div>
+<canvas id="scene"></canvas>
+
+<div class="ui">
+  <div class="bar">
+    <span class="word">Министерство <b>хаоса</b></span><span class="sp"></span>
+    <span class="chip">Месяц <b>03</b> / 12</span>
+    <span class="pill"><span class="dot"></span>НАПРЯЖЕНИЕ</span>
+  </div>
+  <div class="title">
+    <h1>Вымышляндия</h1>
+    <p>Город живёт на нервах: бизнес осторожничает, очереди растут, над промзоной — смог.</p>
+  </div>
+  <div class="hint">живой воксель-город · жители · транспорт · дым<br>реагирует на состояние страны</div>
+  <div class="ribbon">
+    <div class="m"><div class="k">Экономика <b>52</b></div><div class="t"><div class="f" style="width:52%;background:var(--status)"></div></div></div>
+    <div class="m"><div class="k">Доверие <b>46</b></div><div class="t"><div class="f" style="width:46%;background:var(--status)"></div></div></div>
+    <div class="m"><div class="k">Жизнь <b>50</b></div><div class="t"><div class="f" style="width:50%;background:var(--status)"></div></div></div>
+    <div class="m"><div class="k">Безопас. <b>57</b></div><div class="t"><div class="f" style="width:57%;background:#7bd88f"></div></div></div>
+    <div class="m"><div class="k">Инфра <b>42</b></div><div class="t"><div class="f" style="width:42%;background:#e06a55"></div></div></div>
+    <div class="m"><div class="k">Экология <b>39</b></div><div class="t"><div class="f" style="width:39%;background:#e06a55"></div></div></div>
+    <div class="m"><div class="k">Мир <b>51</b></div><div class="t"><div class="f" style="width:51%;background:var(--status)"></div></div></div>
+    <div class="m"><div class="k">Управл. <b>48</b></div><div class="t"><div class="f" style="width:48%;background:var(--status)"></div></div></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
+// deterministic PRNG
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+const rnd = mulberry32(20260630);
+
+const canvas = document.getElementById("scene");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x241e26, 36, 86);
+
+const GRID = 16, CELL = 2.0, SPAN = GRID*CELL;
+function makeCamera(){
+  const aspect = innerWidth/innerHeight, d = 24;
+  const cam = new THREE.OrthographicCamera(-d*aspect, d*aspect, d, -d, -100, 200);
+  cam.position.set(34, 30, 34); cam.lookAt(0, 2, 0);
+  return cam;
+}
+let camera = makeCamera();
+
+// lighting — dusk
+scene.add(new THREE.HemisphereLight(0xffe6c2, 0x202028, 0.85));
+const sun = new THREE.DirectionalLight(0xffb766, 1.25);
+sun.position.set(28, 40, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+const s=42; sun.shadow.camera.left=-s; sun.shadow.camera.right=s; sun.shadow.camera.top=s; sun.shadow.camera.bottom=-s;
+sun.shadow.camera.near=1; sun.shadow.camera.far=140; sun.shadow.bias=-0.0004;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x5566aa, 0.5); rim.position.set(-20,18,-24); scene.add(rim);
+
+const city = new THREE.Group(); scene.add(city);
+
+// ground
+const ground = new THREE.Mesh(
+  new THREE.BoxGeometry(SPAN+6, 1, SPAN+6),
+  new THREE.MeshLambertMaterial({color:0x2c2a33}));
+ground.position.y = -0.5; ground.receiveShadow = true; city.add(ground);
+
+// roads (slightly raised dark strips on a lighter block grid)
+const blockMat = new THREE.MeshLambertMaterial({color:0x3a3740});
+for(let i=0;i<GRID;i++)for(let j=0;j<GRID;j++){
+  const b=new THREE.Mesh(new THREE.BoxGeometry(CELL-0.5,0.12,CELL-0.5), blockMat);
+  b.position.set((i-GRID/2)*CELL+CELL/2, 0.06, (j-GRID/2)*CELL+CELL/2);
+  b.receiveShadow=true; city.add(b);
+}
+
+// building palette (muted gov concrete + few warm)
+const palette = [0x6f6a73,0x7d7782,0x595563,0x8a7f74,0x6b6f7a,0x847b86];
+const cube = new THREE.BoxGeometry(1,1,1);
+const winGeo = new THREE.BoxGeometry(0.16,0.22,0.06);
+const winMat = new THREE.MeshStandardMaterial({color:0xffd98a, emissive:0xffb24d, emissiveIntensity:1.4});
+const winDark = new THREE.MeshStandardMaterial({color:0x3a3a44, emissive:0x000000});
+
+let winCount=0, winPlan=[];
+const buildings=[];
+for(let i=0;i<GRID;i++)for(let j=0;j<GRID;j++){
+  if(rnd()<0.30) continue; // plaza / gap
+  const cx=(i-GRID/2)*CELL+CELL/2, cz=(j-GRID/2)*CELL+CELL/2;
+  const central = Math.abs(i-GRID/2)<3 && Math.abs(j-GRID/2)<3;
+  const h = Math.max(1, Math.round((central?6:3)*rnd()+(central?3:1)));
+  const w = CELL-0.7, dval=CELL-0.7;
+  const col = palette[(rnd()*palette.length)|0];
+  const m = new THREE.Mesh(cube, new THREE.MeshLambertMaterial({color:col}));
+  m.scale.set(w, h, dval); m.position.set(cx, h/2+0.12, cz);
+  m.castShadow=true; m.receiveShadow=true; city.add(m);
+  buildings.push(m);
+  // windows on two facades
+  for(let fy=0;fy<h;fy++){
+    if(rnd()<0.25) continue;
+    for(let fx=-1;fx<=1;fx++){
+      if(rnd()<0.45) continue;
+      const lit = rnd()<0.62;
+      winPlan.push({lit, x:cx+fx*0.45, y:0.6+fy*1.0, z:cz+dval/2+0.02, ry:0});
+      winPlan.push({lit:rnd()<0.55, x:cx+dval/2+0.02, y:0.6+fy*1.0, z:cz+fx*0.45, ry:Math.PI/2});
+    }
+  }
+}
+// instanced windows (lit) — emissive
+const litArr=winPlan.filter(w=>w.lit);
+const winMesh=new THREE.InstancedMesh(winGeo, winMat, litArr.length);
+const dummy=new THREE.Object3D();
+litArr.forEach((w,k)=>{dummy.position.set(w.x,w.y,w.z);dummy.rotation.set(0,w.ry,0);dummy.updateMatrix();winMesh.setMatrixAt(k,dummy.matrix);});
+city.add(winMesh);
+
+// ---- citizens (little voxel people) ----
+const NPED = 130;
+const bodyGeo=new THREE.BoxGeometry(0.22,0.42,0.22);
+const headGeo=new THREE.BoxGeometry(0.22,0.20,0.22);
+const pedColors=[0xd86b5a,0x4f7bd8,0xe0b24d,0x57b894,0xb06bd8,0xcccccc];
+const bodyMesh=new THREE.InstancedMesh(bodyGeo, new THREE.MeshLambertMaterial(), NPED);
+const headMesh=new THREE.InstancedMesh(headGeo, new THREE.MeshLambertMaterial({color:0xe8d8c0}), NPED);
+bodyMesh.castShadow=true;
+const peds=[];
+const roadCoord=()=>{ // walk along grid lines (between blocks)
+  const line=(((rnd()*GRID)|0)-GRID/2)*CELL; // a road x or z
+  return line;
+};
+for(let k=0;k<NPED;k++){
+  const axis = rnd()<0.5?0:1;
+  const lane = (((rnd()*(GRID-1))|0)-GRID/2)*CELL+CELL; // road position
+  const pos = (rnd()-0.5)*SPAN;
+  const speed = 0.6+rnd()*1.1;
+  const dir = rnd()<0.5?1:-1;
+  const col = pedColors[(rnd()*pedColors.length)|0];
+  peds.push({axis,lane,pos,speed,dir});
+  const c=new THREE.Color(col); bodyMesh.setColorAt(k,c);
+}
+city.add(bodyMesh); city.add(headMesh);
+
+// ---- cars ----
+const NCAR=22;
+const carGeo=new THREE.BoxGeometry(0.5,0.3,0.95);
+const carMesh=new THREE.InstancedMesh(carGeo, new THREE.MeshLambertMaterial(), NCAR);
+carMesh.castShadow=true;
+const cars=[];
+for(let k=0;k<NCAR;k++){
+  const axis=rnd()<0.5?0:1;
+  const lane=(((rnd()*(GRID-1))|0)-GRID/2)*CELL+CELL;
+  const pos=(rnd()-0.5)*SPAN;
+  const speed=2.5+rnd()*2.5; const dir=rnd()<0.5?1:-1;
+  cars.push({axis,lane,pos,speed,dir});
+  carMesh.setColorAt(k,new THREE.Color([0xdedede,0x222831,0xd8b24d,0x8a3b32][(rnd()*4)|0]));
+}
+city.add(carMesh);
+
+// ---- smoke (tension) ----
+const smokeMat=new THREE.MeshBasicMaterial({color:0x9a8f86, transparent:true, opacity:0.18, depthWrite:false});
+const smokes=[];
+for(let k=0;k<3;k++){
+  const g=new THREE.Group();
+  const sx=(rnd()-0.5)*SPAN*0.7, sz=(rnd()-0.5)*SPAN*0.7;
+  for(let p=0;p<6;p++){
+    const puff=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.9,0.9), smokeMat.clone());
+    puff.position.set(sx+(rnd()-0.5), 6+p*1.2, sz+(rnd()-0.5));
+    puff.userData={base:6+p*1.2, ph:rnd()*6};
+    g.add(puff);
+  }
+  city.add(g); smokes.push(g);
+}
+
+function place(mesh,k,x,y,z,bob){
+  dummy.position.set(x,y+bob,z); dummy.rotation.set(0,0,0); dummy.updateMatrix();
+  mesh.setMatrixAt(k,dummy.matrix);
+}
+const half=SPAN/2;
+function step(p, dt){
+  p.pos += p.dir*p.speed*dt;
+  if(p.pos>half) p.pos=-half; if(p.pos<-half) p.pos=half;
+  return p.axis===0 ? {x:p.pos, z:p.lane} : {x:p.lane, z:p.pos};
+}
+
+let t0=performance.now();
+function animate(now){
+  const dt=Math.min(0.05,(now-t0)/1000); t0=now;
+  // peds
+  for(let k=0;k<NPED;k++){
+    const p=peds[k]; const c=step(p,dt);
+    const bob=Math.abs(Math.sin(now*0.006*p.speed+k))*0.05;
+    place(bodyMesh,k,c.x,0.33+bob,c.z,0);
+    place(headMesh,k,c.x,0.62+bob,c.z,0);
+  }
+  bodyMesh.instanceMatrix.needsUpdate=true; headMesh.instanceMatrix.needsUpdate=true;
+  if(bodyMesh.instanceColor) bodyMesh.instanceColor.needsUpdate=true;
+  // cars
+  for(let k=0;k<NCAR;k++){const p=cars[k];const c=step(p,dt);place(carMesh,k,c.x,0.32,c.z,0);}
+  carMesh.instanceMatrix.needsUpdate=true;
+  if(carMesh.instanceColor) carMesh.instanceColor.needsUpdate=true;
+  // smoke drift
+  smokes.forEach(g=>g.children.forEach(pf=>{pf.position.y=pf.userData.base+Math.sin(now*0.0009+pf.userData.ph)*0.6;pf.rotation.y=now*0.0003;}));
+  // window flicker
+  winMat.emissiveIntensity=1.25+Math.sin(now*0.004)*0.18;
+  // gentle camera sway
+  const a=now*0.00009;
+  camera.position.x=34*Math.cos(a)-(-34)*0+34*0; // keep base
+  camera.position.set(34*Math.cos(a)+ -0, 30, 34*Math.sin(a)+0);
+  camera.position.x=Math.cos(a)*46; camera.position.z=Math.sin(a)*46; camera.position.y=30;
+  camera.lookAt(0,3,0);
+  renderer.render(scene,camera);
+  requestAnimationFrame(animate);
+}
+function resize(){
+  renderer.setSize(innerWidth,innerHeight);
+  const aspect=innerWidth/innerHeight, d=24;
+  camera.left=-d*aspect;camera.right=d*aspect;camera.top=d;camera.bottom=-d;camera.updateProjectionMatrix();
+}
+addEventListener("resize",resize); resize();
+document.getElementById("load").remove();
+requestAnimationFrame(animate);
+window.__ready=true;
+</script>
+</body>
+</html>
