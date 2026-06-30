@@ -1,0 +1,157 @@
+/* Лента истории раундов (министр и ведущий). */
+.tl {
+  display: flex;
+  flex-direction: column;
+}
+
+.tl__item {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.tl__item:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
+
+.tl__rail {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.tl__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+  transform: translateY(-1px);
+}
+
+.tl__mo {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tl__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.tl__summary {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.tl__event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.tl__event-lab {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tl__event-txt {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.tl__deltas,
+.tl__own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.tl__delta {
+  font-family: var(--mono);
+  font-size: 12px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--muted);
+}
+
+.tl__delta--up {
+  color: var(--good);
+  border-color: var(--good-line);
+  background: var(--good-dim);
+}
+
+.tl__delta--dn {
+  color: var(--bad);
+  border-color: var(--bad-line);
+  background: var(--bad-dim);
+}
+
+.tl__own-lab {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tl__own-txt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tl__rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 2px;
+}
+
+.tl__rank {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.tl__rank b {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+  font-weight: 500;
+}
+
+.tl__rank i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.tl__rank--me {
+  color: var(--accent);
+}
+
+.tl__rank--me b,
+.tl__rank--me i {
+  color: var(--accent);
+}

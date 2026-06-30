@@ -1,0 +1,335 @@
+/* Финальный отчёт — торжественный/мрачный блок поверх дашборда. */
+.final__panel {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.final__flag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-pill);
+  padding: 7px 16px;
+}
+
+.final__flag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 var(--accent-line);
+  animation: final-pulse 2.4s var(--ease) infinite;
+}
+
+@keyframes final-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-dim);
+  }
+  70% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .final__flag-dot {
+    animation: none;
+  }
+}
+
+.final__loading,
+.final__city-skeleton {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.final__city-skeleton {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-2);
+}
+
+.final__error {
+  border: 1px solid var(--bad-line);
+  background: var(--bad-dim);
+  border-radius: var(--r);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.final__error p {
+  color: var(--ink);
+  font-size: 14.5px;
+}
+
+.final {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* тональность итога: успех/стабильность — теплее, кризис/коллапс — мрачно */
+.final--success {
+  --final-accent: var(--good);
+  --final-line: var(--good-line);
+  --final-dim: var(--good-dim);
+}
+.final--stability {
+  --final-accent: var(--accent);
+  --final-line: var(--accent-line);
+  --final-dim: var(--accent-dim);
+}
+.final--crisis,
+.final--collapse {
+  --final-accent: var(--bad);
+  --final-line: var(--bad-line);
+  --final-dim: var(--bad-dim);
+}
+
+/* ---------- hero ---------- */
+.final__hero {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--final-line);
+  background: var(--bg-2);
+  min-height: 240px;
+}
+
+.final__city {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1180 / 420;
+  min-height: 240px;
+}
+
+.final__hero-grad {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    oklch(0.16 0.018 255 / 0.2) 0%,
+    transparent 32%,
+    oklch(0.12 0.018 255 / 0.55) 70%,
+    var(--bg-2) 100%
+  );
+}
+
+.final__hero-in {
+  position: absolute;
+  left: 28px;
+  bottom: 22px;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.final__kicker {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-shadow: 0 2px 12px oklch(0 0 0 / 0.8);
+}
+
+.final__outcome {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 54px);
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  color: var(--ink);
+  text-shadow: 0 4px 30px oklch(0 0 0 / 0.7);
+}
+
+/* ---------- prime minister ---------- */
+.final__premier {
+  position: relative;
+  text-align: center;
+  border: 1px solid var(--final-line);
+  background: var(--final-dim);
+  border-radius: var(--r);
+  padding: 30px 24px 26px;
+  overflow: hidden;
+}
+
+.final__premier-crown {
+  display: block;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--final-accent);
+  margin-bottom: 12px;
+}
+
+.final__premier-lab {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--final-accent);
+}
+
+.final__premier-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(24px, 3.4vw, 38px);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 8px 0 14px;
+  text-wrap: balance;
+}
+
+.final__premier-reason {
+  max-width: 60ch;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+/* ---------- collapse ---------- */
+.final__collapse {
+  border: 1px solid var(--bad-line);
+  background: var(--bad-dim);
+  border-radius: var(--r);
+  padding: 24px;
+}
+
+.final__collapse-lab {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(22px, 3vw, 30px);
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.final__collapse-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.final__collapse-cell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 15px 16px;
+}
+
+.final__collapse-cell h4 {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bad);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.final__collapse-cell p {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* ---------- awards ---------- */
+.final__awards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.final__award {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 18px 18px 20px;
+  border-left-width: 3px;
+}
+
+.final__award--good {
+  border-left-color: var(--good);
+}
+
+.final__award--bad {
+  border-left-color: var(--bad);
+}
+
+.final__award-lab {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.final__award--good .final__award-lab {
+  color: var(--good);
+}
+
+.final__award--bad .final__award-lab {
+  color: var(--bad);
+}
+
+.final__award-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 19px;
+  color: var(--ink);
+  margin: 7px 0 9px;
+  text-wrap: balance;
+}
+
+.final__award-reason {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ---------- year review ---------- */
+.final__review-p {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.final__review-p + .final__review-p {
+  margin-top: 12px;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 720px) {
+  .final__collapse-grid,
+  .final__awards {
+    grid-template-columns: 1fr;
+  }
+  .final__hero-in {
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
+  }
+}
