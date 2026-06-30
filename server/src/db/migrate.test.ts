@@ -50,4 +50,40 @@ describe("migrate", () => {
     expect(typeof row.country_status).toBe("string");
     expect(row.country_status.length).toBeGreaterThan(0);
   });
+
+  it("на СТАРОЙ БД без round_results.rating_snapshot добавляет колонку с дефолтом '[]'", () => {
+    const db = openDb(":memory:");
+    // «Старая» схема round_results — без rating_snapshot
+    db.exec(`
+      CREATE TABLE round_results (
+        round_number INTEGER PRIMARY KEY,
+        month_summary TEXT NOT NULL,
+        external_event TEXT NOT NULL,
+        country_changes TEXT NOT NULL,
+        ministry_changes TEXT NOT NULL,
+        new_country_problems TEXT NOT NULL,
+        resolved_country_problems TEXT NOT NULL,
+        political_capital_changes TEXT NOT NULL,
+        rating TEXT NOT NULL,
+        hidden_consequences TEXT NOT NULL
+      );
+    `);
+    db.prepare(
+      `INSERT INTO round_results
+         (round_number, month_summary, external_event, country_changes, ministry_changes,
+          new_country_problems, resolved_country_problems, political_capital_changes,
+          rating, hidden_consequences)
+       VALUES (1,'сводка','','{}','{}','[]','[]','{}','[]','[]')`,
+    ).run();
+
+    expect(columnNames(db, "round_results")).not.toContain("rating_snapshot");
+
+    migrate(db);
+
+    expect(columnNames(db, "round_results")).toContain("rating_snapshot");
+    const row = db
+      .prepare("SELECT rating_snapshot FROM round_results WHERE round_number = 1")
+      .get() as { rating_snapshot: string };
+    expect(row.rating_snapshot).toBe("[]");
+  });
 });

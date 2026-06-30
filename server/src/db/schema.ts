@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS round_results (
   resolved_country_problems TEXT NOT NULL,
   political_capital_changes TEXT NOT NULL,
   rating TEXT NOT NULL,
-  hidden_consequences TEXT NOT NULL
+  hidden_consequences TEXT NOT NULL,
+  rating_snapshot TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS llm_logs (

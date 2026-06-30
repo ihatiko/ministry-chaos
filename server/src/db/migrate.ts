@@ -18,6 +18,11 @@ const EXPECTED_COLUMNS: Record<string, ExpectedColumn[]> = {
   game: [
     { name: "country_status", ddl: "country_status TEXT NOT NULL DEFAULT 'стабильность'" },
   ],
+  // Абсолютный снимок рейтинга (LeaderboardEntry[]) ПОСЛЕ применения раунда —
+  // добавлен на этапе 6A; на старых БД достраиваем с дефолтом '[]'.
+  round_results: [
+    { name: "rating_snapshot", ddl: "rating_snapshot TEXT NOT NULL DEFAULT '[]'" },
+  ],
 };
 
 function existingColumns(db: Database.Database, table: string): Set<string> {

@@ -4,6 +4,7 @@ import {
   type CountryMetrics,
   type CountryState,
   type DecisionInput,
+  type LeaderboardEntry,
   type Ministry,
   type Problem,
   type RoundResult,
@@ -28,6 +29,7 @@ import {
   upsertDecision,
 } from "../game/decision-repo.js";
 import { getHistory, type StoredRoundResult } from "../game/history-repo.js";
+import { getLeaderboard } from "../game/capital-repo.js";
 import { insertLlmLog } from "./llm-log.js";
 import { computeCountryStatus } from "./country-status.js";
 
@@ -195,12 +197,13 @@ async function generateBotDecision(
 }
 
 // --- Применение результата раунда (в одной транзакции, клампинг 0..100) ---
+// Возвращает абсолютный снимок рейтинга, записанный для этого раунда.
 function applyRoundResult(
   db: Database.Database,
   roundNumber: number,
   result: RoundResult,
-): void {
-  const tx = db.transaction(() => {
+): LeaderboardEntry[] {
+  const tx = db.transaction((): LeaderboardEntry[] => {
     const game = getGame(db);
     const country = game.country;
 
@@ -271,13 +274,18 @@ function applyRoundResult(
       ).run(Math.round(delta), m.playerId);
     }
 
-    // round_results (включая hiddenConsequences)
+    // Абсолютный снимок рейтинга ПОСЛЕ начисления капитала (LeaderboardEntry[]).
+    // Это источник истины истории: министр видит абсолютный капитал на момент раунда,
+    // а не дельту. Считаем здесь, в той же транзакции, после всех начислений выше.
+    const ratingSnapshot = getLeaderboard(db);
+
+    // round_results (включая hiddenConsequences и абсолютный снимок рейтинга)
     db.prepare(
       `INSERT OR REPLACE INTO round_results
          (round_number, month_summary, external_event, country_changes, ministry_changes,
           new_country_problems, resolved_country_problems, political_capital_changes,
-          rating, hidden_consequences)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+          rating, hidden_consequences, rating_snapshot)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     ).run(
       roundNumber,
       result.monthSummary,
@@ -289,6 +297,7 @@ function applyRoundResult(
       JSON.stringify(result.politicalCapitalChanges),
       JSON.stringify(result.rating),
       JSON.stringify(result.hiddenConsequences),
+      JSON.stringify(ratingSnapshot),
     );
 
     // Раунд обработан; если не 12-й — создаём следующий и сдвигаем current_round
@@ -301,8 +310,9 @@ function applyRoundResult(
       ).run(roundNumber + 1);
       db.prepare("UPDATE game SET current_round = ? WHERE id = 1").run(roundNumber + 1);
     }
+    return ratingSnapshot;
   });
-  tx();
+  return tx();
 }
 
 // Ядро обработки раунда. Вне транзакции: сбор состояния, бот-ходы, вызов LLM,
@@ -455,8 +465,8 @@ export async function processRound(
       result = parsed2.value;
     }
 
-    applyRoundResult(db, currentRound, result);
-    return { roundNumber: currentRound, ...result };
+    const ratingSnapshot = applyRoundResult(db, currentRound, result);
+    return { roundNumber: currentRound, ...result, ratingSnapshot };
   } catch (e) {
     // Применение шло в транзакции и откатилось само; возвращаем раунд в 'ready'.
     db.prepare("UPDATE rounds SET status = 'ready' WHERE round_number = ?").run(currentRound);
