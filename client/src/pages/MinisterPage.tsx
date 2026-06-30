@@ -18,7 +18,37 @@ import "./MinisterPage.css";
 // Воксель-город грузится лениво: WebGL не нужен на первом кадре и не мешает тестам.
 const VoxelCity = lazy(() => import("../features/city/VoxelCity.js"));
 
+/** Русские подписи внутренних метрик министерств (ключи сида — английские). */
+const METRIC_LABELS_RU: Record<string, string> = {
+  service_quality: "Качество услуг",
+  adoption: "Проникновение",
+  access: "Доступность",
+  capacity: "Мощность",
+  quality: "Качество",
+  coverage: "Охват",
+  growth: "Рост",
+  business_climate: "Бизнес-климат",
+  order: "Порядок",
+  trust_in_police: "Доверие к полиции",
+  roads: "Дороги",
+  utilities: "ЖКХ",
+  relations: "Отношения",
+  trade: "Торговля",
+  environment: "Среда",
+  resources: "Ресурсы",
+  revenue: "Доходы",
+  stability: "Стабильность",
+  rule_of_law: "Право",
+  courts: "Суды",
+  engagement: "Вовлечённость",
+  heritage: "Наследие",
+  output: "Производство",
+  food_security: "Продбезопасность",
+};
+
 function humanize(key: string): string {
+  const ru = METRIC_LABELS_RU[key];
+  if (ru) return ru;
   const s = key.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

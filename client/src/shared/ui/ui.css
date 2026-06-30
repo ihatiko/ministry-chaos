@@ -13,9 +13,10 @@
 
 .card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 14px;
   padding-bottom: 7px;
   border-bottom: 2px solid var(--ink);
@@ -37,6 +38,7 @@
   text-align: right;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 /* ---------- Pill (мето-плашка «МЕСЯЦ 03/12») ---------- */
