@@ -114,10 +114,10 @@
 }
 
 .dash__hero::before {
-  content: "ДЕЛО № МХ-12 · ГРИФ: ХАОС";
+  content: "ДЕЛО № МХ-12";
   position: absolute;
   top: 9px;
-  right: 16px;
+  left: 18px;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 1px;
