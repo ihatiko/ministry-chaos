@@ -179,6 +179,39 @@ export interface HistoryEntry {
   ownMinistryChange?: unknown;
 }
 
+// --- Финальный отчёт (этап 6) ---
+
+// Итог страны по результатам 12 раундов
+export type CountryOutcome = "успех" | "стабильность" | "кризис" | "коллапс";
+
+// Ссылка на министерство с обоснованием (все ссылки в отчёте — по ministryId)
+export interface MinisterAward {
+  ministryId: string;
+  reason: string;
+}
+
+// Объяснение коллапса (когда победителя/премьера нет)
+export interface CollapseExplanation {
+  whyNoWinner: string;
+  mainCulprit: string;
+  whoTriedToSave: string;
+  lesson: string;
+}
+
+// Финальный отчёт игрового мастера (final-report.schema.md).
+// Все ссылки на министерства — по ministryId. При коллапсе premierMinister=null
+// и присутствует collapseExplanation.
+export interface FinalReport {
+  countryOutcome: CountryOutcome;
+  primeMinister: { ministryId: string; reason: string } | null;
+  mostUsefulMinister: MinisterAward;
+  mostDangerousMinister: MinisterAward;
+  chaosSource: MinisterAward;
+  bestCrisisManager: MinisterAward;
+  yearReview: string;
+  collapseExplanation?: CollapseExplanation;
+}
+
 // --- DTO администратора-ведущего (этап 5B) ---
 
 // Экран настройки игры: страна + по каждому министерству имя игрока и PIN
