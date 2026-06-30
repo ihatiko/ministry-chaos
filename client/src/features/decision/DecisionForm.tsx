@@ -262,7 +262,7 @@ export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
 
         <div className="decision__actions">
           <button type="submit" className="decision__save" disabled={disabled}>
-            {saving ? "Сохраняем…" : "Сохранить решение"}
+            {saving ? "Визируем…" : "Завизировать ход"}
           </button>
           {submittedAt && !saving && (
             <span className="decision__saved">

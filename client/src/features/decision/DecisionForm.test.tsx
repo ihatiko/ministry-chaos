@@ -57,7 +57,7 @@ describe("DecisionForm", () => {
     renderEditable();
     await screen.findByText("Главная проблема месяца");
 
-    await user.click(screen.getByRole("button", { name: "Сохранить решение" }));
+    await user.click(screen.getByRole("button", { name: "Завизировать ход" }));
 
     expect(await screen.findAllByText("Поле обязательно")).not.toHaveLength(0);
     expect(screen.getByText("Выберите стиль исполнения")).toBeInTheDocument();
@@ -98,7 +98,7 @@ describe("DecisionForm", () => {
     );
 
     apiMock.mockResolvedValueOnce({ decision: SAVED });
-    await user.click(screen.getByRole("button", { name: "Сохранить решение" }));
+    await user.click(screen.getByRole("button", { name: "Завизировать ход" }));
 
     await waitFor(() => {
       expect(apiMock).toHaveBeenCalledWith(
@@ -121,7 +121,7 @@ describe("DecisionForm", () => {
 
     await screen.findByText("Игра ещё не началась");
     expect(screen.getByLabelText(/Главная проблема месяца/)).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Сохранить решение" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Завизировать ход" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "осторожно" })).toBeDisabled();
   });
 

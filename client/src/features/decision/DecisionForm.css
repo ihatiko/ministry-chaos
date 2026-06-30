@@ -1,9 +1,10 @@
-/* Форма решения министра — стиль согласован с мокапом minister-screen.html */
+/* Форма решения министра — «докладная записка» в деле. */
 .decision__lock {
-  font-size: 13.5px;
-  color: var(--faint);
-  background: var(--bg-2);
-  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--accent-dim);
+  border: 1px solid var(--stamp);
   border-radius: var(--r-sm);
   padding: 10px 13px;
   margin-bottom: 16px;
@@ -15,26 +16,29 @@
 
 .decision__field label {
   display: block;
-  font-size: 13px;
-  color: var(--muted);
+  font-family: var(--disp);
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ink);
   margin-bottom: 7px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .decision__req {
-  color: var(--accent);
+  color: var(--stamp);
 }
 
 .decision__field input,
 .decision__field textarea {
   width: 100%;
-  background: var(--bg-2);
+  background: var(--paper-2);
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   padding: 11px 13px;
-  font-family: inherit;
-  font-size: 14px;
+  font-family: var(--mono);
+  font-size: 13.5px;
   resize: vertical;
 }
 
@@ -44,14 +48,14 @@
 
 .decision__field input::placeholder,
 .decision__field textarea::placeholder {
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .decision__field input:focus,
 .decision__field textarea:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-dim);
+  border-color: var(--stamp);
+  box-shadow: 0 0 0 2px var(--accent-dim);
 }
 
 .decision__field input:disabled,
@@ -72,6 +76,7 @@
   }
 }
 
+/* чипы стиля — моно, рамка ink; выбранный — инверсия */
 .decision__chips {
   display: flex;
   flex-wrap: wrap;
@@ -79,45 +84,47 @@
 }
 
 .decision__chip {
-  font-size: 13px;
-  color: var(--muted);
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-pill);
-  padding: 7px 13px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-sm);
+  padding: 6px 12px;
   cursor: pointer;
-  font-family: inherit;
-  transition: all 0.18s var(--ease);
+  transition: background 0.16s var(--ease), color 0.16s var(--ease);
 }
 
 .decision__chip:hover:not(:disabled) {
-  border-color: var(--accent-line);
+  background: var(--paper-2);
 }
 
 .decision__chip--on {
-  color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
-  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+  font-weight: 700;
 }
 
 .decision__chip:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .decision__err {
   margin-top: 6px;
-  font-size: 12.5px;
-  color: var(--bad);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--stamp);
 }
 
 .decision__server-err {
   margin: 4px 0 14px;
+  font-family: var(--mono);
   font-size: 13px;
-  color: var(--bad);
-  background: var(--bad-dim);
-  border: 1px solid var(--bad-line);
+  color: var(--ink);
+  background: var(--accent-dim);
+  border: 1px solid var(--stamp);
   border-radius: var(--r-sm);
   padding: 9px 12px;
 }
@@ -130,26 +137,35 @@
   flex-wrap: wrap;
 }
 
+/* кнопка-виза «ЗАВИЗИРОВАТЬ ХОД» */
 .decision__save {
-  font-family: inherit;
-  font-size: 14.5px;
-  font-weight: 600;
-  border-radius: 11px;
+  font-family: var(--disp);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-radius: var(--r);
   padding: 12px 22px;
   cursor: pointer;
-  border: 1px solid transparent;
-  background: var(--accent);
-  color: var(--accent-ink);
+  border: none;
+  background: var(--stamp);
+  color: var(--paper);
+  box-shadow: var(--visa-shadow);
 }
 
 .decision__save:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
+  box-shadow: none;
 }
 
 .decision__saved {
-  font-size: 13px;
-  color: var(--good);
+  font-family: var(--disp);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--ok);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -158,12 +174,11 @@
 .decision__dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: var(--good);
-  box-shadow: 0 0 10px var(--good);
+  background: var(--ok);
 }
 
 .decision__muted {
-  font-size: 13px;
-  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
 }
