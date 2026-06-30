@@ -141,8 +141,8 @@
 .dash__city::after {
   content: "ГРИФ: ХАОС";
   position: absolute;
-  top: 10px;
-  right: 10px;
+  bottom: 12px;
+  right: 12px;
   z-index: 4;
   font-family: var(--disp);
   font-weight: 700;
