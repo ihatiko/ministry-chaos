@@ -1,37 +1,289 @@
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { GameStateDTO, MinistryDetail } from "@moc/shared";
+import { COUNTRY_METRIC_KEYS } from "@moc/shared";
 import { useAuth } from "../features/auth/auth-context.js";
-import "./StubPage.css";
+import { api, ApiError } from "../shared/api/client.js";
+import {
+  COUNTRY_METRIC_LABELS,
+  moodTone,
+  resolveMood,
+} from "../shared/country-status.js";
+import { Card, Leaderboard, MetricBar, Pill, StatPill } from "../shared/ui/index.js";
+import "./MinisterPage.css";
+
+// Воксель-город грузится лениво: WebGL не нужен на первом кадре и не мешает тестам.
+const VoxelCity = lazy(() => import("../features/city/VoxelCity.js"));
+
+function humanize(key: string): string {
+  const s = key.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function monthLabel(game: GameStateDTO): string {
+  if (game.gameStatus === "setup" || game.round.status === "setup") {
+    return "Сетап";
+  }
+  const nn = String(game.round.number).padStart(2, "0");
+  return `Месяц ${nn} / 12`;
+}
 
 export function MinisterPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [game, setGame] = useState<GameStateDTO | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const ownCardRef = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setGame(await api<GameStateDTO>("/game"));
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   function handleLogout() {
     logout();
     navigate("/login", { replace: true });
   }
 
+  function focusOwn() {
+    ownCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  const avatar = (user?.name ?? "?").trim().charAt(0).toUpperCase();
+
   return (
-    <div className="stub">
-      <header className="stub__bar">
-        <span className="stub__word">
-          Министерство <b>хаоса</b>
-        </span>
-        <span className="stub__spacer" />
-        <span className="stub__who">
-          {user?.name}
-          <button className="stub__out" onClick={handleLogout}>
-            выйти
+    <div className="dash">
+      <header className="dash__bar">
+        <div className="dash__wrap dash__bar-in">
+          <span className="dash__word">
+            Министерство <b>хаоса</b>
+          </span>
+          <span className="dash__spacer" />
+          {game && (
+            <>
+              <span className="dash__round-chip">
+                <Pill>{monthLabel(game)}</Pill>
+              </span>
+              <CountryStatusPill status={game.country.status} />
+            </>
+          )}
+          <button
+            className="dash__refresh"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            Обновить
           </button>
-        </span>
+          <span className="dash__who">
+            <span className="dash__av">{avatar}</span>
+            {user?.name}
+            <button className="dash__out" onClick={handleLogout}>
+              выйти
+            </button>
+          </span>
+        </div>
       </header>
-      <main className="stub__body">
-        <h1 className="stub__title">Кабинет министра</h1>
-        <p className="stub__note">
-          Здесь появятся показатели страны, ваше министерство, форма решения,
-          история и рейтинг. Экран наполнится на следующих этапах.
-        </p>
-      </main>
+
+      {loading && !game && (
+        <div className="dash__state">Загружаем состояние страны…</div>
+      )}
+
+      {error && !game && (
+        <div className="dash__state">
+          <h2>Что-то пошло не так</h2>
+          <p>{error}</p>
+          <button className="dash__retry" onClick={() => void load()}>
+            Повторить
+          </button>
+        </div>
+      )}
+
+      {game && (
+        <div className="dash__wrap">
+          {/* HERO: воксель-город + наложение */}
+          <div className="dash__hero">
+            <div className="dash__city">
+              <Suspense
+                fallback={
+                  <div className="dash__city-skeleton">сборка города…</div>
+                }
+              >
+                <VoxelCity
+                  countryStatus={game.country.status}
+                  ministries={game.ministries}
+                  ownMinistryId={game.ownMinistry?.id ?? null}
+                  onFocusOwn={focusOwn}
+                />
+              </Suspense>
+            </div>
+            <div className="dash__hero-grad" />
+
+            <div className="dash__hero-top">
+              <div className="dash__country">
+                <h1>{game.country.name}</h1>
+                <p>{game.country.summary}</p>
+              </div>
+              {game.country.events.length > 0 && (
+                <div className="dash__event">
+                  <div className="dash__event-lab">Событие месяца</div>
+                  <div className="dash__event-txt">
+                    «{game.country.events[game.country.events.length - 1]}»
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="dash__metrics" aria-label="Показатели страны">
+              {COUNTRY_METRIC_KEYS.map((key) => (
+                <div className="dash__metric" key={key}>
+                  <MetricBar
+                    label={COUNTRY_METRIC_LABELS[key]}
+                    value={game.country.metrics[key]}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* MAIN GRID */}
+          <div className="dash__grid">
+            <div className="dash__col">
+              {game.ownMinistry ? (
+                <OwnMinistryCard
+                  ministry={game.ownMinistry}
+                  cardRef={ownCardRef}
+                />
+              ) : (
+                <Card title="Ваше министерство">
+                  <p className="dash__empty">
+                    За вами не закреплено министерство.
+                  </p>
+                </Card>
+              )}
+
+              <Card title="Решение на месяц" sub="откроется позже">
+                <p className="dash__stub-note">
+                  Форма решения появится на следующем этапе. Здесь вы будете
+                  выбирать главную проблему месяца, действие, стиль исполнения и
+                  объяснение для общества.
+                </p>
+              </Card>
+            </div>
+
+            <div className="dash__col">
+              <Card title="Гонка за пост" sub="политкапитал">
+                <Leaderboard
+                  entries={game.leaderboard}
+                  ownMinisterId={user?.id ?? null}
+                  botMinistryIds={
+                    new Set(
+                      game.ministries.filter((m) => m.isBot).map((m) => m.id),
+                    )
+                  }
+                />
+              </Card>
+
+              <Card title="Проблемы страны">
+                {game.country.problems.length > 0 ? (
+                  <div className="dash__probs">
+                    {game.country.problems.map((p) => (
+                      <span className="dash__prob" key={p.id}>
+                        <span className="ic">▲</span>
+                        {p.text}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="dash__empty">Острых проблем пока нет.</p>
+                )}
+              </Card>
+
+              <Card title="История года">
+                <p className="dash__empty">Ещё не было раундов.</p>
+              </Card>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CountryStatusPill({ status }: { status: string }) {
+  const tone = moodTone(resolveMood(status));
+  return <StatPill tone={tone.tone}>{tone.label}</StatPill>;
+}
+
+function OwnMinistryCard({
+  ministry,
+  cardRef,
+}: {
+  ministry: MinistryDetail;
+  cardRef: React.RefObject<HTMLDivElement>;
+}) {
+  const s = ministry.state;
+  return (
+    <div ref={cardRef}>
+      <Card
+        title={ministry.name}
+        sub={`репутация ${s.reputation} · влияние ${s.influence} · видимость ${s.visibility}`}
+      >
+        <div className="dash__badges">
+          {Object.entries(s.metrics).map(([k, v]) => (
+            <span className="dash__badge" key={k}>
+              {humanize(k)} <b>{v}</b>
+            </span>
+          ))}
+          {s.strengths.map((str) => (
+            <span className="dash__badge" key={str}>
+              {str} <b>сильно</b>
+            </span>
+          ))}
+        </div>
+        <div className="dash__cols">
+          <div>
+            <h3>Проблемы</h3>
+            {s.problems.length > 0 ? (
+              s.problems.map((p) => (
+                <div className="dash__li" key={p.id}>
+                  <span className="ic">▲</span>
+                  {p.text}
+                </div>
+              ))
+            ) : (
+              <p className="dash__empty">Нет острых проблем.</p>
+            )}
+          </div>
+          <div>
+            <h3>Сильные стороны</h3>
+            {s.strengths.length > 0 ? (
+              s.strengths.map((str) => (
+                <div className="dash__li good" key={str}>
+                  <span className="ic">◆</span>
+                  {str}
+                </div>
+              ))
+            ) : (
+              <p className="dash__empty">—</p>
+            )}
+          </div>
+        </div>
+        {s.summary && <div className="dash__summary">«{s.summary}»</div>}
+      </Card>
     </div>
   );
 }
