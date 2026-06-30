@@ -1,0 +1,54 @@
+{
+  "country": {
+    "name": "Вымышляндия",
+    "status": "напряжение",
+    "summary": "Страна в управляемом напряжении: экономика работает, но бизнес жалуется на нестабильность правил; граждане не верят в реформы; инфраструктура в регионах изношена; госуслуги ломаются; в больницах очереди; международное положение нейтральное.",
+    "metrics": {
+      "economy": 52, "trust": 46, "quality_of_life": 50, "security": 57,
+      "infrastructure": 42, "ecology": 39, "international": 51, "governance": 48
+    },
+    "problems": [
+      { "id": "c1", "text": "Бизнес жалуется на нестабильность правил." },
+      { "id": "c2", "text": "Граждане не верят в результат реформ." },
+      { "id": "c3", "text": "Изношенная инфраструктура в регионах." },
+      { "id": "c4", "text": "Очереди в больницах." }
+    ]
+  },
+  "ministries": [
+    { "id": "digital", "name": "Министерство цифрового развития", "description": "Госуслуги, цифровизация, данные.",
+      "metrics": { "service_quality": 48, "adoption": 40 }, "strengths": ["Команда инженеров"],
+      "problems": [{ "id": "d1", "text": "Госуслуги часто ломаются." }] },
+    { "id": "health", "name": "Министерство здравоохранения", "description": "Больницы, медицина, эпидемии.",
+      "metrics": { "access": 44, "capacity": 41 }, "strengths": ["Сеть региональных больниц"],
+      "problems": [{ "id": "h1", "text": "Длинные очереди в больницах." }] },
+    { "id": "education", "name": "Министерство образования", "description": "Школы, вузы, кадры.",
+      "metrics": { "quality": 50, "coverage": 55 }, "strengths": ["Сильные столичные вузы"],
+      "problems": [{ "id": "e1", "text": "Отток молодых преподавателей." }] },
+    { "id": "economy", "name": "Министерство экономики", "description": "Бизнес-климат, рост, занятость.",
+      "metrics": { "growth": 51, "business_climate": 45 }, "strengths": ["Развитый экспортный сектор"],
+      "problems": [{ "id": "ec1", "text": "Нестабильность правил для бизнеса." }] },
+    { "id": "security", "name": "Министерство безопасности", "description": "Правопорядок, защита граждан.",
+      "metrics": { "order": 58, "trust_in_police": 47 }, "strengths": ["Опытные кадры"],
+      "problems": [{ "id": "s1", "text": "Низкое доверие к полиции." }] },
+    { "id": "infrastructure", "name": "Министерство инфраструктуры", "description": "Дороги, ЖКХ, транспорт.",
+      "metrics": { "roads": 43, "utilities": 40 }, "strengths": ["Крупные подрядчики"],
+      "problems": [{ "id": "i1", "text": "Износ ЖКХ в регионах." }] },
+    { "id": "foreign", "name": "Министерство внешних связей", "description": "Дипломатия, торговля, имидж.",
+      "metrics": { "relations": 52, "trade": 50 }, "strengths": ["Сеть посольств"],
+      "problems": [{ "id": "f1", "text": "Риск внешнего давления." }] },
+    { "id": "ecology", "name": "Министерство экологии и ресурсов", "description": "Природа, ресурсы, климат.",
+      "metrics": { "environment": 38, "resources": 42 }, "strengths": ["Запасы природных ресурсов"],
+      "problems": [{ "id": "en1", "text": "Загрязнение в промышленных зонах." }] }
+  ],
+  "users": [
+    { "id": "admin", "name": "Ведущий", "pin": "0000", "role": "admin", "ministryId": null },
+    { "id": "p-digital", "name": "Министр цифры", "pin": "1111", "role": "minister", "ministryId": "digital" },
+    { "id": "p-health", "name": "Министр здравоохранения", "pin": "2222", "role": "minister", "ministryId": "health" },
+    { "id": "p-education", "name": "Министр образования", "pin": "3333", "role": "minister", "ministryId": "education" },
+    { "id": "p-economy", "name": "Министр экономики", "pin": "4444", "role": "minister", "ministryId": "economy" },
+    { "id": "p-security", "name": "Министр безопасности", "pin": "5555", "role": "minister", "ministryId": "security" },
+    { "id": "p-infrastructure", "name": "Министр инфраструктуры", "pin": "6666", "role": "minister", "ministryId": "infrastructure" },
+    { "id": "p-foreign", "name": "Министр внешних связей", "pin": "7777", "role": "minister", "ministryId": "foreign" },
+    { "id": "p-ecology", "name": "Министр экологии", "pin": "8888", "role": "minister", "ministryId": "ecology" }
+  ]
+}
