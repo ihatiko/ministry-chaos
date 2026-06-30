@@ -179,6 +179,61 @@ export interface HistoryEntry {
   ownMinistryChange?: unknown;
 }
 
+// --- DTO администратора-ведущего (этап 5B) ---
+
+// Экран настройки игры: страна + по каждому министерству имя игрока и PIN
+export interface AdminSetupView {
+  countryName: string;
+  countrySummary: string;
+  ministries: Array<{
+    id: string;
+    name: string;
+    isBot: boolean;
+    playerName: string;
+    pin: string;
+  }>;
+}
+
+// Полезная нагрузка сохранения настройки (PUT /api/admin/setup)
+export interface AdminSetupInput {
+  countryName: string;
+  countrySummary: string;
+  ministries: Array<{
+    id: string;
+    isBot: boolean;
+    name: string;
+    playerName: string;
+    pin: string;
+  }>;
+}
+
+// Сводка по текущему раунду для ведущего: кто из 12 министерств сдал решение
+export interface AdminRoundView {
+  roundNumber: number;
+  roundStatus: RoundStatus | "setup";
+  gameStatus: GameStatus;
+  submissions: Array<{
+    ministryId: string;
+    ministryName: string;
+    isBot: boolean;
+    submitted: boolean;
+    decision: Decision | null;
+  }>;
+}
+
+// Запись лога обращения к модели (поля llm_logs) для просмотра ведущим
+export interface LlmLogView {
+  id: number;
+  createdAt: string;
+  type: string;
+  roundNumber: number | null;
+  input: string | null;
+  finalPrompt: string | null;
+  rawResponse: string | null;
+  parsedResponse: string | null;
+  error: string | null;
+}
+
 // Стартовые данные (config/seed.json)
 export interface SeedData {
   country: {
