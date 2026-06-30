@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS game (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   country_name TEXT NOT NULL,
   status TEXT NOT NULL,
+  country_status TEXT NOT NULL,
   current_round INTEGER NOT NULL,
   summary TEXT NOT NULL,
   country_metrics TEXT NOT NULL,

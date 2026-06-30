@@ -32,6 +32,7 @@ describe("seedDatabase", () => {
     const game = db.prepare("SELECT * FROM game WHERE id=1").get() as any;
     expect(game.country_name).toBe("Тестляндия");
     expect(game.status).toBe("setup");
+    expect(game.country_status).toBe("стабильность");
     expect(game.current_round).toBe(0);
     const cap = db.prepare("SELECT value FROM political_capital WHERE minister_id='p-digital'").get() as any;
     expect(cap.value).toBe(0);
@@ -46,11 +47,12 @@ describe("seedDatabase", () => {
   it("resetGame возвращает страну к сиду, но сохраняет логи", () => {
     seedDatabase(db, SEED);
     db.prepare("INSERT INTO llm_logs (created_at,type) VALUES ('t','process')").run();
-    db.prepare("UPDATE game SET status='in_progress', current_round=5 WHERE id=1").run();
+    db.prepare("UPDATE game SET status='in_progress', country_status='коллапс', current_round=5 WHERE id=1").run();
     db.prepare("INSERT INTO rounds (round_number,status) VALUES (1,'processed')").run();
     resetGame(db, SEED);
-    const game = db.prepare("SELECT status,current_round FROM game WHERE id=1").get() as any;
+    const game = db.prepare("SELECT status,country_status,current_round FROM game WHERE id=1").get() as any;
     expect(game.status).toBe("setup");
+    expect(game.country_status).toBe("стабильность");
     expect(game.current_round).toBe(0);
     expect(db.prepare("SELECT COUNT(*) c FROM rounds").get()).toEqual({ c: 0 });
     expect(db.prepare("SELECT COUNT(*) c FROM llm_logs").get()).toEqual({ c: 1 });

@@ -44,10 +44,10 @@ export function seedDatabase(db: Database.Database, seed: SeedData): void {
 
     db.prepare("DELETE FROM game").run();
     db.prepare(
-      `INSERT INTO game (id,country_name,status,current_round,summary,country_metrics,country_problems,country_events)
-       VALUES (1,?,?,?,?,?,?,?)`,
+      `INSERT INTO game (id,country_name,status,country_status,current_round,summary,country_metrics,country_problems,country_events)
+       VALUES (1,?,?,?,?,?,?,?,?)`,
     ).run(
-      s.country.name, "setup", 0, s.country.summary,
+      s.country.name, "setup", s.country.status, 0, s.country.summary,
       JSON.stringify(s.country.metrics), JSON.stringify(s.country.problems), JSON.stringify([]),
     );
   });

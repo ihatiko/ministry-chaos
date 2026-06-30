@@ -10,6 +10,7 @@ import type {
 interface GameRow {
   country_name: string;
   status: string;
+  country_status: string;
   current_round: number;
   summary: string;
   country_metrics: string;
@@ -40,7 +41,7 @@ export interface GameInfo {
 export function getGame(db: Database.Database): GameInfo {
   const row = db
     .prepare(
-      `SELECT country_name, status, current_round, summary,
+      `SELECT country_name, status, country_status, current_round, summary,
               country_metrics, country_problems, country_events
        FROM game WHERE id = 1`,
     )
@@ -50,7 +51,8 @@ export function getGame(db: Database.Database): GameInfo {
   }
   const country: CountryState = {
     name: row.country_name,
-    status: row.status,
+    // нарратив страны ('напряжение' и т.п.), отдельно от лайфцикла игры (status)
+    status: row.country_status,
     summary: row.summary,
     metrics: JSON.parse(row.country_metrics),
     problems: JSON.parse(row.country_problems),

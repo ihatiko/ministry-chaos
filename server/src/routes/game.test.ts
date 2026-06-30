@@ -24,6 +24,7 @@ describe("GET /api/game", () => {
     const res = await request(a).get("/api/game").set("Authorization", `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.country.name).toBe("Вымышляндия");
+    expect(res.body.country.status).toBe("напряжение");
     expect(res.body.ministries).toHaveLength(12);
     expect(res.body.leaderboard).toHaveLength(12);
     expect(res.body.leaderboard.every((e: { capital: number }) => e.capital === 0)).toBe(true);
