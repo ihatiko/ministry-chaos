@@ -10,6 +10,7 @@ import {
   resolveMood,
 } from "../shared/country-status.js";
 import { Card, Leaderboard, MetricBar, Pill, StatPill } from "../shared/ui/index.js";
+import { DecisionForm } from "../features/decision/DecisionForm.js";
 import "./MinisterPage.css";
 
 // Воксель-город грузится лениво: WebGL не нужен на первом кадре и не мешает тестам.
@@ -175,13 +176,10 @@ export function MinisterPage() {
                 </Card>
               )}
 
-              <Card title="Решение на месяц" sub="откроется позже">
-                <p className="dash__stub-note">
-                  Форма решения появится на следующем этапе. Здесь вы будете
-                  выбирать главную проблему месяца, действие, стиль исполнения и
-                  объяснение для общества.
-                </p>
-              </Card>
+              <DecisionForm
+                gameStatus={game.gameStatus}
+                roundStatus={game.round.status}
+              />
             </div>
 
             <div className="dash__col">

@@ -1,0 +1,169 @@
+/* Форма решения министра — стиль согласован с мокапом minister-screen.html */
+.decision__lock {
+  font-size: 13.5px;
+  color: var(--faint);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 13px;
+  margin-bottom: 16px;
+}
+
+.decision__field {
+  margin-bottom: 16px;
+}
+
+.decision__field label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 7px;
+  font-weight: 500;
+}
+
+.decision__req {
+  color: var(--accent);
+}
+
+.decision__field input,
+.decision__field textarea {
+  width: 100%;
+  background: var(--bg-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 11px 13px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.decision__field textarea {
+  min-height: 62px;
+}
+
+.decision__field input::placeholder,
+.decision__field textarea::placeholder {
+  color: var(--faint);
+}
+
+.decision__field input:focus,
+.decision__field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.decision__field input:disabled,
+.decision__field textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.decision__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 640px) {
+  .decision__cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.decision__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.decision__chip {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 7px 13px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.18s var(--ease);
+}
+
+.decision__chip:hover:not(:disabled) {
+  border-color: var(--accent-line);
+}
+
+.decision__chip--on {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.decision__chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.decision__err {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--bad);
+}
+
+.decision__server-err {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  color: var(--bad);
+  background: var(--bad-dim);
+  border: 1px solid var(--bad-line);
+  border-radius: var(--r-sm);
+  padding: 9px 12px;
+}
+
+.decision__actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.decision__save {
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-radius: 11px;
+  padding: 12px 22px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.decision__save:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.decision__saved {
+  font-size: 13px;
+  color: var(--good);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.decision__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 10px var(--good);
+}
+
+.decision__muted {
+  font-size: 13px;
+  color: var(--faint);
+}

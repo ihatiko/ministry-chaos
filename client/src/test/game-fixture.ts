@@ -84,5 +84,6 @@ export function makeGameState(): GameStateDTO {
     ministries,
     leaderboard,
     ownMinistry,
+    decisionEditable: true,
   };
 }
