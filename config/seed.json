@@ -38,19 +38,7 @@
       "problems": [{ "id": "f1", "text": "Риск внешнего давления." }] },
     { "id": "ecology", "name": "Министерство экологии и ресурсов", "description": "Природа, ресурсы, климат.",
       "metrics": { "environment": 38, "resources": 42 }, "strengths": ["Запасы природных ресурсов"],
-      "problems": [{ "id": "en1", "text": "Загрязнение в промышленных зонах." }] },
-    { "id": "finance", "name": "Министерство финансов", "description": "Налоги, госдолг, финансовая стабильность.",
-      "metrics": { "revenue": 49, "stability": 47 }, "strengths": ["Резервный фонд"],
-      "problems": [{ "id": "fi1", "text": "Растущий дефицит бюджета." }] },
-    { "id": "justice", "name": "Министерство юстиции", "description": "Законы, суды, правопорядок.",
-      "metrics": { "rule_of_law": 50, "courts": 46 }, "strengths": ["Кодифицированное право"],
-      "problems": [{ "id": "j1", "text": "Суды перегружены делами." }] },
-    { "id": "culture", "name": "Министерство культуры", "description": "Искусство, медиа, идентичность.",
-      "metrics": { "engagement": 48, "heritage": 53 }, "strengths": ["Богатое культурное наследие"],
-      "problems": [{ "id": "cu1", "text": "Недофинансирование театров и музеев." }] },
-    { "id": "agriculture", "name": "Министерство сельского хозяйства", "description": "Еда, село, земля.",
-      "metrics": { "output": 50, "food_security": 52 }, "strengths": ["Плодородные земли"],
-      "problems": [{ "id": "ag1", "text": "Отток населения из села." }] }
+      "problems": [{ "id": "en1", "text": "Загрязнение в промышленных зонах." }] }
   ],
   "users": [
     { "id": "admin", "name": "Ведущий", "pin": "0000", "role": "admin", "ministryId": null },
@@ -61,10 +49,6 @@
     { "id": "p-security", "name": "Министр безопасности", "pin": "5555", "role": "minister", "ministryId": "security" },
     { "id": "p-infrastructure", "name": "Министр инфраструктуры", "pin": "6666", "role": "minister", "ministryId": "infrastructure" },
     { "id": "p-foreign", "name": "Министр внешних связей", "pin": "7777", "role": "minister", "ministryId": "foreign" },
-    { "id": "p-ecology", "name": "Министр экологии", "pin": "8888", "role": "minister", "ministryId": "ecology" },
-    { "id": "p-finance", "name": "Министр финансов", "pin": "9999", "role": "minister", "ministryId": "finance" },
-    { "id": "p-justice", "name": "Министр юстиции", "pin": "1010", "role": "minister", "ministryId": "justice" },
-    { "id": "p-culture", "name": "Министр культуры", "pin": "1212", "role": "minister", "ministryId": "culture" },
-    { "id": "p-agriculture", "name": "Министр сельского хозяйства", "pin": "1313", "role": "minister", "ministryId": "agriculture" }
+    { "id": "p-ecology", "name": "Министр экологии", "pin": "8888", "role": "minister", "ministryId": "ecology" }
   ]
 }
