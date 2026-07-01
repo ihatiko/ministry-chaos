@@ -545,10 +545,11 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     ph: number;
   }
   const fires: FireFx[] = [];
-  const flameOuterGeo = track(new THREE.ConeGeometry(0.34, 1.3, 7));
-  const flameInnerGeo = track(new THREE.ConeGeometry(0.2, 0.9, 7));
+  let fireLightBudget = lowDetail ? 0 : 6;
+  const flameOuterGeo = track(new THREE.ConeGeometry(0.55, 2.0, 8));
+  const flameInnerGeo = track(new THREE.ConeGeometry(0.32, 1.35, 8));
   function makeFire(x: number, y: number, z: number, level: number) {
-    const s = 0.55 + level * 1.15;
+    const s = 0.7 + level * 1.2;
     const grp = new THREE.Group();
     const outer = new THREE.Mesh(
       flameOuterGeo,
@@ -556,9 +557,9 @@ export function buildCity(opts: CityBuildOptions): CityScene {
         new THREE.MeshStandardMaterial({
           color: 0xff6a1a,
           emissive: 0xff5410,
-          emissiveIntensity: 2.4,
+          emissiveIntensity: 3.2,
           transparent: true,
-          opacity: 0.95,
+          opacity: 0.96,
         }),
       ),
     );
@@ -566,32 +567,40 @@ export function buildCity(opts: CityBuildOptions): CityScene {
       flameInnerGeo,
       track(
         new THREE.MeshStandardMaterial({
-          color: 0xffd23a,
-          emissive: 0xffc21a,
-          emissiveIntensity: 2.8,
+          color: 0xffe27a,
+          emissive: 0xffcf3a,
+          emissiveIntensity: 3.6,
         }),
       ),
     );
-    outer.position.y = 0.65;
-    inner.position.y = 0.5;
+    // пламя поднимается НАД крышей здания (origin группы = крыша)
+    outer.position.y = 1.0 * s;
+    inner.position.y = 0.85 * s;
     outer.scale.setScalar(s);
     inner.scale.setScalar(s);
     const glow = new THREE.Sprite(
       track(
         new THREE.SpriteMaterial({
-          color: 0xff7a1a,
+          color: 0xff8a2a,
           transparent: true,
-          opacity: 0.28,
+          opacity: 0.55,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
         }),
       ) as THREE.SpriteMaterial,
     );
-    glow.scale.set(2.4 * s, 2.4 * s, 1);
-    glow.position.y = 0.6;
+    glow.scale.set(3.6 * s, 3.6 * s, 1);
+    glow.position.y = 1.0 * s;
     grp.add(glow);
     grp.add(outer);
     grp.add(inner);
+    // точечный источник — оранжевое зарево на соседние здания (бюджет ограничен)
+    if (fireLightBudget > 0) {
+      fireLightBudget--;
+      const light = new THREE.PointLight(0xff5a1a, 2.6 + level * 2.2, 11, 1.6);
+      light.position.set(0, 1.2 * s, 0);
+      grp.add(light);
+    }
     grp.position.set(x, y, z);
     group.add(grp);
     fires.push({ cones: [outer, inner], glow, s, ph: rnd() * 6 });
@@ -626,7 +635,7 @@ export function buildCity(opts: CityBuildOptions): CityScene {
         buildingTops.push({ x: cx, z: cz, y: h });
         // провал министра (низкая репутация / много проблем) → его здание горит
         const fl = ministryFireLevel(m);
-        if (fl > 0.35) ministryFires.push({ x: cx, z: cz, y: h * 0.6, level: fl });
+        if (fl > 0.35) ministryFires.push({ x: cx, z: cz, y: h, level: fl });
       } else {
         buildGeneric(cx, cz);
         buildingTops.push({ x: cx, z: cz, y: 3.2 });
@@ -640,7 +649,7 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     : palette.fires;
   for (let k = 0; k < generalFires && buildingTops.length > 0; k++) {
     const t = buildingTops[(rnd() * buildingTops.length) | 0];
-    makeFire(t.x, t.y * 0.6, t.z, 0.7 + rnd() * 0.5);
+    makeFire(t.x, t.y, t.z, 0.7 + rnd() * 0.5);
   }
 
   // instanced окна
