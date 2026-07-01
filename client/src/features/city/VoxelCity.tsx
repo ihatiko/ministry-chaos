@@ -129,8 +129,9 @@ export default function VoxelCity({
         palette,
         perf: lowDetail ? 0.4 : 1,
         lowDetail,
+        reducedMotion,
       }),
-    [ministries, mood, palette, lowDetail],
+    [ministries, mood, palette, lowDetail, reducedMotion],
   );
 
   useEffect(() => () => built.dispose(), [built]);

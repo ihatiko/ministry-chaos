@@ -526,13 +526,76 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     [plots[i], plots[r]] = [plots[r], plots[i]];
   }
   const ministryPlot = new Map<string, string>(); // "i:j" → ministryId
-  ministries.slice(0, 12).forEach((m, k) => {
+  ministries.slice(0, Math.min(ministries.length, plots.length)).forEach((m, k) => {
     const [i, j] = plots[k];
     ministryPlot.set(i + ":" + j, m.id);
   });
   const byId = new Map(ministries.map((m) => [m.id, m]));
 
   const pickables: Array<{ mesh: THREE.Mesh; ministryId: string }> = [];
+
+  // ---- ПОЖАРЫ: город горит при плохих делах ----
+  const buildingTops: Array<{ x: number; z: number; y: number }> = [];
+  const ministryFires: Array<{ x: number; z: number; y: number; level: number }> =
+    [];
+  interface FireFx {
+    cones: THREE.Mesh[];
+    glow: THREE.Sprite;
+    s: number;
+    ph: number;
+  }
+  const fires: FireFx[] = [];
+  const flameOuterGeo = track(new THREE.ConeGeometry(0.34, 1.3, 7));
+  const flameInnerGeo = track(new THREE.ConeGeometry(0.2, 0.9, 7));
+  function makeFire(x: number, y: number, z: number, level: number) {
+    const s = 0.55 + level * 1.15;
+    const grp = new THREE.Group();
+    const outer = new THREE.Mesh(
+      flameOuterGeo,
+      track(
+        new THREE.MeshStandardMaterial({
+          color: 0xff6a1a,
+          emissive: 0xff5410,
+          emissiveIntensity: 2.4,
+          transparent: true,
+          opacity: 0.95,
+        }),
+      ),
+    );
+    const inner = new THREE.Mesh(
+      flameInnerGeo,
+      track(
+        new THREE.MeshStandardMaterial({
+          color: 0xffd23a,
+          emissive: 0xffc21a,
+          emissiveIntensity: 2.8,
+        }),
+      ),
+    );
+    outer.position.y = 0.65;
+    inner.position.y = 0.5;
+    outer.scale.setScalar(s);
+    inner.scale.setScalar(s);
+    const glow = new THREE.Sprite(
+      track(
+        new THREE.SpriteMaterial({
+          color: 0xff7a1a,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      ) as THREE.SpriteMaterial,
+    );
+    glow.scale.set(2.4 * s, 2.4 * s, 1);
+    glow.position.y = 0.6;
+    grp.add(glow);
+    grp.add(outer);
+    grp.add(inner);
+    grp.position.set(x, y, z);
+    group.add(grp);
+    fires.push({ cones: [outer, inner], glow, s, ph: rnd() * 6 });
+  }
 
   for (let i = 0; i < NB; i++)
     for (let j = 0; j < NB; j++) {
@@ -560,10 +623,25 @@ export function buildCity(opts: CityBuildOptions): CityScene {
         lab.position.set(cx, h + 2.9, cz);
         group.add(lab);
         addWindows(cx, cz, h - 1, w);
+        buildingTops.push({ x: cx, z: cz, y: h });
+        // провал министра (низкая репутация / много проблем) → его здание горит
+        const fl = ministryFireLevel(m);
+        if (fl > 0.35) ministryFires.push({ x: cx, z: cz, y: h * 0.6, level: fl });
       } else {
         buildGeneric(cx, cz);
+        buildingTops.push({ x: cx, z: cz, y: 3.2 });
       }
     }
+
+  // пожары: сначала по-министерски, затем общие по стране (palette.fires)
+  ministryFires.forEach((f) => makeFire(f.x, f.y, f.z, f.level));
+  const generalFires = lowDetail
+    ? Math.round(palette.fires * perf)
+    : palette.fires;
+  for (let k = 0; k < generalFires && buildingTops.length > 0; k++) {
+    const t = buildingTops[(rnd() * buildingTops.length) | 0];
+    makeFire(t.x, t.y * 0.6, t.z, 0.7 + rnd() * 0.5);
+  }
 
   // instanced окна
   const winMesh = new THREE.InstancedMesh(winGeo, winMat, Math.max(1, winInst.length));
@@ -797,6 +875,20 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     );
     winMat.emissiveIntensity =
       palette.litWindows * 2.2 + Math.sin(now * 0.004) * 0.15;
+    // мерцание пламени
+    if (!reducedMotion) {
+      for (const f of fires) {
+        const flick =
+          0.9 +
+          Math.sin(now * 0.02 + f.ph) * 0.2 +
+          Math.sin(now * 0.05 + f.ph * 2) * 0.1;
+        for (const c of f.cones) {
+          c.scale.set(f.s, f.s * flick, f.s);
+          (c.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.2 + flick;
+        }
+        (f.glow.material as THREE.SpriteMaterial).opacity = 0.2 + (flick - 0.9) * 0.5;
+      }
+    }
   };
 
   const dispose = () => {

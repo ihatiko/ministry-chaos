@@ -76,7 +76,7 @@ export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
                       <div className="subs__f" key={f.key}>
                         <dt>{f.label}</dt>
                         <dd className={f.key === "style" ? "is-style" : undefined}>
-                          {s.decision[f.key]}
+                          {s.decision![f.key]}
                         </dd>
                       </div>
                     ))}
