@@ -7,7 +7,11 @@ import {
   MOOD_PHRASES,
   type TopperKind,
 } from "./city-config.js";
-import type { CountryMood, CityPalette } from "../../shared/country-status.js";
+import {
+  ministryFireLevel,
+  type CountryMood,
+  type CityPalette,
+} from "../../shared/country-status.js";
 
 // Детерминированный ГПСЧ — стабильная генерация при перерисовках.
 function mulberry32(a: number) {
@@ -64,6 +68,8 @@ export interface CityBuildOptions {
   perf: number;
   /** Мягкие тени и труба-дым отключаются на слабых устройствах. */
   lowDetail: boolean;
+  /** prefers-reduced-motion: пламя статично, без искр и мерцания. */
+  reducedMotion: boolean;
 }
 
 /**
@@ -91,7 +97,7 @@ export interface CityScene {
 }
 
 export function buildCity(opts: CityBuildOptions): CityScene {
-  const { ministries, mood, palette, perf, lowDetail } = opts;
+  const { ministries, mood, palette, perf, lowDetail, reducedMotion } = opts;
   // Сид завязан на состав министерств → стабильная планировка между статусами.
   const seedStr = ministries.map((m) => m.id).join("|") || "city";
   const rnd = mulberry32(hashSeed(seedStr));

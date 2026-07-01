@@ -56,6 +56,10 @@ export interface CityPalette {
   density: number;
   /** Доля горящих окон. */
   litWindows: number;
+  /** Сколько зданий по стране объято пожаром (0 — всё цело). */
+  fires: number;
+  /** Доля разрушенных/осыпавшихся зданий-руин (0..1). */
+  ruins: number;
 }
 
 const PALETTES: Record<CountryMood, CityPalette> = {
@@ -68,6 +72,8 @@ const PALETTES: Record<CountryMood, CityPalette> = {
     smokeStacks: 0,
     density: 1,
     litWindows: 0.72,
+    fires: 0,
+    ruins: 0,
   },
   stability: {
     fog: 0x262a34,
@@ -78,6 +84,8 @@ const PALETTES: Record<CountryMood, CityPalette> = {
     smokeStacks: 1,
     density: 0.85,
     litWindows: 0.6,
+    fires: 0,
+    ruins: 0,
   },
   tension: {
     fog: 0x241e26,
@@ -88,6 +96,8 @@ const PALETTES: Record<CountryMood, CityPalette> = {
     smokeStacks: 2,
     density: 0.7,
     litWindows: 0.5,
+    fires: 1,
+    ruins: 0,
   },
   crisis: {
     fog: 0x29201d,
@@ -98,21 +108,42 @@ const PALETTES: Record<CountryMood, CityPalette> = {
     smokeStacks: 3,
     density: 0.5,
     litWindows: 0.36,
+    fires: 3,
+    ruins: 0.14,
   },
   collapse: {
     fog: 0x231a18,
     sun: 0xc4502e,
     sunIntensity: 0.85,
-    skyTop: "#3f211a",
+    skyTop: "#5a1810",
     skyBottom: "#0d0a0e",
     smokeStacks: 4,
     density: 0.32,
     litWindows: 0.24,
+    fires: 6,
+    ruins: 0.4,
   },
 };
 
 export function cityPalette(mood: CountryMood): CityPalette {
   return PALETTES[mood];
+}
+
+/**
+ * Насколько горит здание конкретного министерства: 0 — цело и светло,
+ * 1 — полыхает. Растёт при низкой репутации (напр. <45 → начинает тлеть,
+ * к 0 → полыхает) и/или большом числе проблем (3+ ощутимо, 5+ сильно).
+ * Так провал конкретного министра виден пожаром на ЕГО здании.
+ */
+export function ministryFireLevel(m: {
+  reputation: number;
+  problemsCount: number;
+}): number {
+  const rep = Math.max(0, Math.min(100, m.reputation));
+  const byRep = rep >= 45 ? 0 : (45 - rep) / 45;
+  const byProblems =
+    m.problemsCount <= 1 ? 0 : Math.min(1, (m.problemsCount - 1) / 4);
+  return Math.max(byRep, byProblems);
 }
 
 /** Цвет бара показателя страны: высокий — хорошо, низкий — плохо. */

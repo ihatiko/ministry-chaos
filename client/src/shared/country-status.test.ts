@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cityPalette,
   metricTone,
+  ministryFireLevel,
   moodTone,
   resolveMood,
 } from "./country-status.js";
@@ -44,5 +45,45 @@ describe("cityPalette", () => {
     expect(collapse.smokeStacks).toBeGreaterThan(prosperity.smokeStacks);
     expect(collapse.density).toBeLessThan(prosperity.density);
     expect(collapse.litWindows).toBeLessThan(prosperity.litWindows);
+  });
+
+  it("пожары: в процветании 0, в коллапсе много, коллапс > кризис > напряжение", () => {
+    expect(cityPalette("prosperity").fires).toBe(0);
+    expect(cityPalette("stability").fires).toBe(0);
+    expect(cityPalette("collapse").fires).toBeGreaterThanOrEqual(4);
+    expect(cityPalette("collapse").fires).toBeGreaterThan(
+      cityPalette("crisis").fires,
+    );
+    expect(cityPalette("crisis").fires).toBeGreaterThan(
+      cityPalette("tension").fires,
+    );
+    expect(cityPalette("collapse").ruins).toBeGreaterThan(
+      cityPalette("prosperity").ruins,
+    );
+  });
+});
+
+describe("ministryFireLevel", () => {
+  it("здоровое министерство (высокая репутация, без проблем) не горит", () => {
+    expect(ministryFireLevel({ reputation: 80, problemsCount: 0 })).toBe(0);
+    expect(ministryFireLevel({ reputation: 45, problemsCount: 1 })).toBe(0);
+  });
+
+  it("низкая репутация → здание горит", () => {
+    expect(
+      ministryFireLevel({ reputation: 20, problemsCount: 0 }),
+    ).toBeGreaterThan(0.3);
+    expect(
+      ministryFireLevel({ reputation: 0, problemsCount: 0 }),
+    ).toBeGreaterThan(0.9);
+  });
+
+  it("много проблем → здание горит даже при нормальной репутации", () => {
+    expect(
+      ministryFireLevel({ reputation: 60, problemsCount: 5 }),
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      ministryFireLevel({ reputation: 60, problemsCount: 3 }),
+    ).toBeGreaterThan(0.3);
   });
 });
