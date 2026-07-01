@@ -3,16 +3,17 @@ import { useNavigate } from "react-router-dom";
 import type { GameStateDTO } from "@moc/shared";
 import { useAuth } from "../features/auth/auth-context.js";
 import { api, ApiError } from "../shared/api/client.js";
-import { Pill } from "../shared/ui/index.js";
+import { LogoMark, Pill } from "../shared/ui/index.js";
 import { SetupScreen } from "../features/host/SetupScreen.js";
 import { HostConsole } from "../features/host/HostConsole.js";
+import { usePolling } from "../shared/usePolling.js";
 import "../features/host/host.css";
 
 function monthLabel(game: GameStateDTO): string {
   if (game.gameStatus === "setup" || game.round.status === "setup") {
     return "Настройка";
   }
-  return `Месяц ${String(game.round.number).padStart(2, "0")} / 12`;
+  return `Месяц ${String(game.round.number).padStart(2, "0")} / ${game.totalRounds}`;
 }
 
 export function HostPage() {
@@ -22,23 +23,37 @@ export function HostPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       setGame(await api<GameStateDTO>("/game"));
+      if (silent) setError(null);
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
-      );
+      if (!silent) {
+        setError(
+          err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
+        );
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Реактивность без сокетов (§22): тихо опрашиваем состояние игры — ведущий видит
+  // новый раунд и обновлённые показатели без «Обновить». В фазе НАСТРОЙКИ не
+  // опрашиваем: серверное состояние там меняет только сам ведущий, а лишний
+  // ре-рендер мешал бы редактированию формы настройки.
+  usePolling(() => {
+    if (game?.gameStatus === "setup") return;
+    void load(true);
+  }, 2000);
 
   function handleLogout() {
     logout();
@@ -53,6 +68,7 @@ export function HostPage() {
       <header className="host__bar">
         <div className="host__wrap host__bar-in">
           <span className="host__word">
+            <LogoMark size={24} className="host__logo" />
             Министерство <b>хаоса</b>
           </span>
           <span className="host__role">пульт ведущего</span>
@@ -62,14 +78,31 @@ export function HostPage() {
               <Pill>{monthLabel(game)}</Pill>
             </span>
           )}
-          <button
-            className="host__refresh"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            Обновить
-          </button>
+          <span className="host__sep" aria-hidden="true" />
           <span className="host__who">
+            <button
+              className="host__refresh"
+              onClick={() => void load()}
+              disabled={loading}
+              aria-label="Обновить"
+              title="Обновить"
+            >
+              <svg
+                className="host__refresh-ic"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            </button>
             <span className="host__av">{avatar}</span>
             {user?.name}
             <button className="host__out" onClick={handleLogout}>

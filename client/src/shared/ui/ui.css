@@ -9,6 +9,35 @@
   border-radius: var(--r);
   padding: 18px 20px 20px;
   box-shadow: var(--folder-shadow);
+  animation: card-in 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Лёгкий каскад появления внутри колонки. */
+.card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.card:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
 }
 
 .card__head {
@@ -76,7 +105,7 @@
   border-radius: var(--r);
   padding: 3px 11px;
   white-space: nowrap;
-  transform: rotate(-3deg);
+  transform: rotate(-2deg);
   opacity: 0.94;
 }
 
@@ -105,14 +134,27 @@
 }
 
 .metricbar__k {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.metricbar__k span {
   font-size: 10.5px;
   color: var(--muted);
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  line-height: 1.15;
+  /* Полная подпись на всю ширину плитки: многословные переносятся, длинные
+     одиночные слова не обрезаются. */
+  overflow-wrap: anywhere;
+}
+
+.metricbar__val {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .metricbar__k b {
@@ -121,6 +163,41 @@
   font-weight: 700;
   color: var(--ink);
   letter-spacing: 0;
+  line-height: 1;
+}
+
+.metricbar__delta {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: nowrap;
+  animation: metric-delta-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes metric-delta-in {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metricbar__delta {
+    animation: none;
+  }
+}
+
+.metricbar__delta--up {
+  color: var(--ok);
+}
+
+.metricbar__delta--dn {
+  color: var(--stamp);
 }
 
 .metricbar__track {
@@ -174,6 +251,24 @@
 .lead--me {
   background: var(--paper-2);
   border-left-color: var(--stamp);
+}
+
+/* Кликабельная строка (button): сброс стилей кнопки + указатель. */
+button.lead {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+}
+
+.lead--click {
+  cursor: pointer;
+  transition: background 0.14s var(--ease);
+}
+
+.lead--click:hover {
+  background: var(--paper-2);
 }
 
 .lead__rk {

@@ -41,6 +41,12 @@ function toInput(view: AdminSetupView): AdminSetupInput {
   return {
     countryName: view.countryName,
     countrySummary: view.countrySummary,
+    countryStatus: view.countryStatus,
+    countryMetrics: view.countryMetrics,
+    countryProblems: view.countryProblems,
+    turnMinutes: view.turnMinutes,
+    totalRounds: view.totalRounds,
+    seriousness: view.seriousness,
     ministries: view.ministries.map((m) => ({
       id: m.id,
       isBot: m.isBot,
@@ -48,6 +54,13 @@ function toInput(view: AdminSetupView): AdminSetupInput {
       name: m.name,
       playerName: m.playerName,
       pin: m.pin,
+      description: m.description,
+      reputation: m.reputation,
+      influence: m.influence,
+      visibility: m.visibility,
+      metrics: m.metrics,
+      strengths: m.strengths,
+      problems: m.problems,
     })),
   };
 }
@@ -137,6 +150,65 @@ describe("PUT /api/admin/setup", () => {
     expect(login.body.user.name).toBe("Новый Министр");
     const old = await request(app).post("/api/auth/login").send({ pin: "1111" });
     expect(old.status).toBe(401);
+  });
+
+  it("редактирует сильные и слабые стороны министерства и они сохраняются", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+
+    const digital = input.ministries.find((m) => m.id === "digital")!;
+    digital.strengths = ["Штатный кот-талисман", "Секретный запас пельменей"];
+    digital.problems = [{ id: "x", text: "Коты захватили серверную." }];
+
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+
+    // Состояние в БД обновлено
+    const state = getMinistry(db, "digital")!.state;
+    expect(state.strengths).toEqual([
+      "Штатный кот-талисман",
+      "Секретный запас пельменей",
+    ]);
+    expect(state.problems.map((p) => p.text)).toEqual([
+      "Коты захватили серверную.",
+    ]);
+
+    // И GET их отдаёт
+    const view = put.body as AdminSetupView;
+    const d = view.ministries.find((m) => m.id === "digital")!;
+    expect(d.strengths).toContain("Штатный кот-талисман");
+    expect(d.problems.map((p) => p.text)).toContain("Коты захватили серверную.");
+  });
+
+  it("пустые тексты сторон отбрасываются при сохранении", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    const digital = input.ministries.find((m) => m.id === "digital")!;
+    digital.strengths = ["Реальная сила", "   ", ""];
+    digital.problems = [
+      { id: "a", text: "Реальная проблема." },
+      { id: "b", text: "  " },
+    ];
+
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    const state = getMinistry(db, "digital")!.state;
+    expect(state.strengths).toEqual(["Реальная сила"]);
+    expect(state.problems).toHaveLength(1);
   });
 
   it("в in_progress → 409", async () => {
@@ -429,5 +501,225 @@ describe("GET /api/admin/logs", () => {
     expect(Array.isArray(res.body.logs)).toBe(true);
     expect(res.body.logs.length).toBeGreaterThan(0);
     expect(res.body.logs[0].type).toBeTruthy();
+  });
+});
+
+describe("механика таймера хода", () => {
+  it("PUT setup сохраняет turnMinutes, GET setup возвращает его", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    input.turnMinutes = 25;
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    expect((put.body as AdminSetupView).turnMinutes).toBe(25);
+  });
+
+  it("turnMinutes вне диапазона 1..1440 → 400", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    input.turnMinutes = 0;
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(400);
+  });
+
+  it("POST /start ставит дедлайн; GET /round отдаёт deadlineAt в фазе сбора", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    await request(app)
+      .post("/api/admin/start")
+      .set("Authorization", `Bearer ${token}`);
+    const round = await request(app)
+      .get("/api/admin/round")
+      .set("Authorization", `Bearer ${token}`);
+    expect(round.status).toBe(200);
+    const view = round.body as AdminRoundView;
+    expect(view.roundStatus).toBe("collecting");
+    expect(view.deadlineAt).toBeTruthy();
+    // дедлайн — в будущем
+    expect(new Date(view.deadlineAt!).getTime()).toBeGreaterThan(Date.now());
+  });
+});
+
+describe("настройка числа раундов", () => {
+  it("PUT setup сохраняет totalRounds, GET возвращает его", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    expect((get.body as AdminSetupView).totalRounds).toBe(12); // дефолт
+    const input = toInput(get.body as AdminSetupView);
+    input.totalRounds = 6;
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    expect((put.body as AdminSetupView).totalRounds).toBe(6);
+  });
+
+  it("totalRounds вне диапазона 1..36 → 400", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    input.totalRounds = 100;
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(400);
+  });
+});
+
+describe("промпты игрового мастера", () => {
+  it("GET /prompts возвращает список с дефолтами (isCustom=false)", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const res = await request(app)
+      .get("/api/admin/prompts")
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.prompts)).toBe(true);
+    const gm = res.body.prompts.find(
+      (p: { name: string }) => p.name === "game-master.system.md",
+    );
+    expect(gm).toBeTruthy();
+    expect(gm.isCustom).toBe(false);
+    expect(gm.content.length).toBeGreaterThan(0);
+  });
+
+  it("PUT сохраняет кастом, GET его возвращает, reset откатывает", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const put = await request(app)
+      .put("/api/admin/prompts/game-master.system.md")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ content: "МОЙ КАСТОМНЫЙ ПРОМПТ" });
+    expect(put.status).toBe(200);
+    expect(put.body.isCustom).toBe(true);
+
+    const get = await request(app)
+      .get("/api/admin/prompts")
+      .set("Authorization", `Bearer ${token}`);
+    const gm = get.body.prompts.find(
+      (p: { name: string }) => p.name === "game-master.system.md",
+    );
+    expect(gm.content).toBe("МОЙ КАСТОМНЫЙ ПРОМПТ");
+    expect(gm.isCustom).toBe(true);
+
+    const reset = await request(app)
+      .post("/api/admin/prompts/game-master.system.md/reset")
+      .set("Authorization", `Bearer ${token}`);
+    expect(reset.status).toBe(200);
+    expect(reset.body.isCustom).toBe(false);
+    expect(reset.body.content).not.toBe("МОЙ КАСТОМНЫЙ ПРОМПТ");
+  });
+
+  it("пустой промпт → 400; неизвестное имя → 404", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const empty = await request(app)
+      .put("/api/admin/prompts/game-master.system.md")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ content: "   " });
+    expect(empty.status).toBe(400);
+    const unknown = await request(app)
+      .put("/api/admin/prompts/nope.md")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ content: "x" });
+    expect(unknown.status).toBe(404);
+  });
+});
+
+describe("расширенная настройка сессии (страна + министерства)", () => {
+  it("PUT сохраняет статус/метрики/проблемы страны и репутацию министерства", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+
+    input.countryStatus = "кризис";
+    input.countryMetrics.economy = 20;
+    input.countryProblems = [{ id: "x1", text: "Тестовая проблема" }];
+    const digital = input.ministries.find((m) => m.id === "digital")!;
+    digital.reputation = 33;
+    digital.description = "Новое описание Минцифры";
+
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+
+    const g = getGame(db);
+    expect(g.country.status).toBe("кризис");
+    expect(g.country.metrics.economy).toBe(20);
+    expect(g.country.problems).toEqual([{ id: "x1", text: "Тестовая проблема" }]);
+
+    const m = getMinistry(db, "digital")!;
+    expect(m.state.reputation).toBe(33);
+    expect(m.description).toBe("Новое описание Минцифры");
+  });
+
+  it("GET setup отдаёт стартовые метрики страны и поля министерств", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const res = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const view = res.body as AdminSetupView;
+    expect(typeof view.countryStatus).toBe("string");
+    expect(view.countryMetrics.economy).toBeGreaterThanOrEqual(0);
+    expect(view.countryProblems.length).toBeGreaterThanOrEqual(0);
+    const digital = view.ministries.find((m) => m.id === "digital")!;
+    expect(typeof digital.description).toBe("string");
+    expect(digital.reputation).toBe(50);
+    expect(typeof digital.metrics).toBe("object");
+  });
+});
+
+describe("серьёзность партии", () => {
+  it("PUT сохраняет seriousness; GET возвращает; вне 0..100 → 400", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    expect((get.body as AdminSetupView).seriousness).toBe(60);
+    const input = toInput(get.body as AdminSetupView);
+    input.seriousness = 0;
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    expect((put.body as AdminSetupView).seriousness).toBe(0);
+    expect(getGame(db).seriousness).toBe(0);
+
+    input.seriousness = 200;
+    const bad = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(bad.status).toBe(400);
   });
 });

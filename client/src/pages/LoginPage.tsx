@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../shared/api/client.js";
+import { CreditStamp, LogoMark } from "../shared/ui/index.js";
 import { useAuth } from "../features/auth/auth-context.js";
 import "./LoginPage.css";
 
@@ -27,9 +28,15 @@ export function LoginPage() {
 
   return (
     <div className="login">
+      <div className="login__credit-corner">
+        <CreditStamp />
+      </div>
       <div className="login__card">
         <div className="login__brand">
-          Министерство <b>хаоса</b>
+          <LogoMark size={38} className="login__logo" />
+          <span>
+            Министерство <b>хаоса</b>
+          </span>
         </div>
         <p className="login__sub">Введите PIN, чтобы войти в свою роль.</p>
 

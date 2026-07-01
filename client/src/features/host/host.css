@@ -29,12 +29,19 @@
 }
 
 .host__word {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-family: var(--disp);
   font-weight: 700;
   font-size: 20px;
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--paper);
+}
+
+.host__logo {
+  flex: none;
 }
 
 .host__word b {
@@ -55,6 +62,15 @@
 
 .host__spacer {
   flex: 1;
+}
+
+/* Разделитель между кластером состояния и кластером сессии. */
+.host__sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  background: #5a4f3a;
+  opacity: 0.55;
 }
 
 .host__who {
@@ -98,24 +114,47 @@
   border-color: var(--stamp);
 }
 
+/* «Обновить» — тихая иконка-призрак (как на странице министра): опрос обновляет
+   данные сам, ручное обновление — утилита, а не главное действие. */
 .host__refresh {
-  font-family: var(--disp);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--paper);
-  background: var(--stamp);
-  border: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--paper-faint);
+  background: none;
+  border: 1px solid #5a4f3a;
   border-radius: var(--r);
-  padding: 7px 14px;
   cursor: pointer;
-  box-shadow: var(--visa-shadow);
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.host__refresh:hover {
+  color: var(--paper);
+  border-color: var(--stamp);
 }
 
 .host__refresh:disabled {
-  opacity: 0.5;
   cursor: default;
+  opacity: 0.7;
+}
+
+.host__refresh-ic {
+  display: block;
+}
+
+/* Пока идёт загрузка — иконка крутится: «обновляю». */
+.host__refresh:disabled .host__refresh-ic {
+  animation: host-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes host-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ---------- состояния (на «столе») ---------- */
@@ -233,6 +272,17 @@
   resize: vertical;
   min-height: 64px;
   line-height: 1.5;
+}
+
+.setup__field--turn input {
+  max-width: 130px;
+}
+
+.setup__hint-inline {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .setup__field input.is-bad,
@@ -408,7 +458,22 @@
   cursor: pointer;
   border: none;
   transition: filter 0.16s var(--ease), opacity 0.16s var(--ease),
-    background 0.16s var(--ease);
+    background 0.16s var(--ease), transform 0.1s var(--ease);
+}
+
+.btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:not(:disabled):hover,
+  .btn:not(:disabled):active {
+    transform: none;
+  }
 }
 
 .btn:disabled {
@@ -498,9 +563,9 @@
 .host__city {
   position: relative;
   width: 100%;
-  aspect-ratio: 1180 / 380;
-  min-height: 280px;
-  border: 6px solid #fbf7ee;
+  aspect-ratio: 1180 / 360;
+  min-height: 240px;
+  border: 5px solid #fbf7ee;
   box-shadow: 2px 3px 12px rgba(0, 0, 0, 0.4);
   transform: rotate(-1.5deg);
   overflow: hidden;
@@ -588,7 +653,7 @@
 
 .host__event {
   max-width: 280px;
-  text-align: right;
+  text-align: left;
   background: rgba(251, 247, 238, 0.92);
   border: 1px solid var(--line);
   padding: 7px 10px;
@@ -608,6 +673,7 @@
   font-family: var(--mono);
   font-size: 12.5px;
   color: var(--ink);
+  line-height: 1.5;
 }
 
 .host__metrics {
@@ -647,6 +713,14 @@
   gap: 14px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+}
+
+.control__timer-note {
+  margin: -6px 0 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .control__actions {
@@ -772,6 +846,12 @@
   border: 1px solid var(--line);
 }
 
+/* Бот, ещё не сходивший: нейтральный «служебный» тон, не тревожный красный. */
+.subs__mark--bot {
+  color: var(--ink);
+  border: 1px dashed color-mix(in srgb, var(--ink) 40%, var(--line));
+}
+
 .subs__name {
   flex: 1;
   font-family: var(--disp);
@@ -814,6 +894,12 @@
 .subs__head:has(.subs__mark--no) .subs__status {
   color: var(--stamp);
   border-color: var(--stamp);
+}
+
+.subs__head:has(.subs__mark--bot) .subs__status {
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+  transform: rotate(-1deg);
 }
 
 .subs__chev {
@@ -1079,4 +1165,229 @@
   .host__metrics {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+.host__intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* --- Расширенная настройка сессии: метрики/проблемы страны + детали министерства --- */
+.setup__subhead {
+  font-family: var(--disp);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 16px 0 10px;
+  padding-top: 14px;
+  border-top: 1px dotted var(--line);
+}
+
+.setup__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.setup__metric {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.setup__metric input {
+  width: 72px;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px 8px;
+  text-align: right;
+}
+
+.setup__metric input:focus {
+  outline: none;
+  border-color: var(--stamp);
+}
+
+.setup__problems {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.setup__problem {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+
+.setup__problem input {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+}
+
+.setup__problem input:focus {
+  outline: none;
+  border-color: var(--stamp);
+}
+
+.setup__prob-del {
+  flex: none;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.setup__prob-del:hover {
+  color: var(--stamp);
+  border-color: var(--stamp);
+}
+
+/* Панель режима генерации сильных/слабых сторон над списком министерств. */
+.setup__flavor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px dotted var(--line);
+}
+
+.setup__flavor-lab {
+  font-family: var(--disp);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* Две колонки: сильные и слабые стороны рядом (на узком — стопкой). */
+.setup__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin-top: 4px;
+}
+
+.setup__side {
+  min-width: 0;
+}
+
+/* Подзаголовок внутри колонки сторон — без верхней линии и отступа. */
+.setup__subhead--flush {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.setup__gen-row {
+  display: flex;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .setup__sides {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* кнопка «Настройки ▸» министерства и раскрытая панель — на всю ширину строки */
+.setup__more {
+  grid-column: 1 / -1;
+  justify-self: start;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--stamp);
+  padding: 4px 0 0;
+}
+
+.setup__more:hover {
+  text-decoration: underline;
+}
+
+.setup__details {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+
+.setup__details label {
+  font-family: var(--disp);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.setup__details textarea {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  width: 100%;
+  resize: vertical;
+  min-height: 52px;
+  margin-top: 6px;
+}
+
+.setup__details textarea:focus {
+  outline: none;
+  border-color: var(--stamp);
+}
+
+.setup__triple {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.setup__triple .setup__metric {
+  justify-content: space-between;
+}
+
+.setup__range {
+  width: 100%;
+  max-width: 320px;
+  accent-color: var(--stamp);
+  cursor: pointer;
 }

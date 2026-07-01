@@ -64,6 +64,9 @@ const EMPTY_TEXT: TextState = {
 interface DecisionFormProps {
   gameStatus: GameStatus;
   roundStatus: RoundStatus | "setup";
+  /** Проблема министерства, подставляемая в «Главную проблему» на новый раунд
+   *  (пока министр не сохранил своё решение). Министр может её изменить. */
+  defaultMainProblem?: string;
 }
 
 function lockReason(
@@ -83,7 +86,11 @@ function timeLabel(iso: string): string {
   return `${hh}:${mm}`;
 }
 
-export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
+export function DecisionForm({
+  gameStatus,
+  roundStatus,
+  defaultMainProblem,
+}: DecisionFormProps) {
   const [text, setText] = useState<TextState>(EMPTY_TEXT);
   const [style, setStyle] = useState<ExecutionStyle | null>(null);
   const [editable, setEditable] = useState(false);
@@ -115,6 +122,10 @@ export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
         });
         setStyle(res.decision.style);
         setSubmittedAt(res.decision.submittedAt);
+      } else if (defaultMainProblem) {
+        // Новый раунд, решение ещё не сохранено: подставляем проблему министерства
+        // как черновик «Главной проблемы». Министр может переписать текст.
+        setText((prev) => ({ ...prev, mainProblem: defaultMainProblem }));
       }
     } catch (err) {
       setServerError(
@@ -123,13 +134,20 @@ export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
     } finally {
       setLoading(false);
     }
+    // defaultMainProblem фиксируем на момент монтирования (форма пере-монтируется
+    // по номеру раунда), поэтому не держим его в зависимостях — иначе опрос,
+    // обновляющий проблему, перезагрузил бы форму и стёр правки министра.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const disabled = !editable || saving;
+  // reason (из свежих gameStatus/roundStatus) блокирует форму, даже если разовый
+  // GET /decision вернул editable=true, а раунд с тем же номером уже обработан
+  // (на последнем раунде номер не сдвигается, форма не пере-монтируется).
+  const disabled = !editable || saving || reason !== null;
 
   function setField(key: TextKey, value: string) {
     setText((prev) => ({ ...prev, [key]: value }));
@@ -192,7 +210,7 @@ export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
 
   return (
     <Card title="Решение на месяц" sub={sub} className="decision">
-      {reason && !editable && (
+      {reason && (
         <p className="decision__lock">{reason}</p>
       )}
 
@@ -262,13 +280,13 @@ export function DecisionForm({ gameStatus, roundStatus }: DecisionFormProps) {
 
         <div className="decision__actions">
           <button type="submit" className="decision__save" disabled={disabled}>
-            {saving ? "Визируем…" : "Завизировать ход"}
+            {saving ? "Отправляем…" : "Отправить решение"}
           </button>
           {submittedAt && !saving && (
             <span className="decision__saved">
               <span className="decision__dot" />
               {editable
-                ? `Черновик сохранён ${timeLabel(submittedAt)}`
+                ? `Решение отправлено ${timeLabel(submittedAt)} · можно изменить до обработки`
                 : "Решение отправлено"}
             </span>
           )}

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { CountryMetricKey, HistoryEntry } from "@moc/shared";
 import { COUNTRY_METRIC_LABELS } from "../../shared/country-status.js";
 import "./history.css";
@@ -37,12 +38,37 @@ export function HistoryTimeline({
   ownMinisterId,
   topN = 3,
 }: HistoryTimelineProps) {
+  // Свежие месяцы сверху.
+  const ordered = [...entries].sort((a, b) => b.roundNumber - a.roundNumber);
+
+  // По умолчанию раскрыт только последний месяц — остальные свёрнуты, чтобы
+  // лента не занимала весь экран. Пользователь разворачивает нужные вручную.
+  const [open, setOpen] = useState<Set<number>>(
+    () => new Set(ordered.length ? [ordered[0].roundNumber] : []),
+  );
+
+  function toggle(round: number) {
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(round)) next.delete(round);
+      else next.add(round);
+      return next;
+    });
+  }
+
+  // Когда опрос дописывает новый (самый свежий) раунд — раскрываем его автоматически.
+  const maxRound = ordered.length ? ordered[0].roundNumber : 0;
+  const prevMaxRef = useRef(maxRound);
+  useEffect(() => {
+    if (maxRound > prevMaxRef.current) {
+      setOpen((prev) => new Set(prev).add(maxRound));
+    }
+    prevMaxRef.current = maxRound;
+  }, [maxRound]);
+
   if (entries.length === 0) {
     return <p className="dash__empty">Ещё не было раундов.</p>;
   }
-
-  // Свежие месяцы сверху.
-  const ordered = [...entries].sort((a, b) => b.roundNumber - a.roundNumber);
 
   return (
     <div className="tl">
@@ -52,18 +78,29 @@ export function HistoryTimeline({
           ([, v]) => typeof v === "number",
         ) as Array<[CountryMetricKey, number]>;
         const top = e.ratingSnapshot.slice(0, topN);
+        const isOpen = open.has(e.roundNumber);
 
         return (
           <div className="tl__item" key={e.roundNumber}>
-            <div className="tl__rail">
+            <button
+              type="button"
+              className="tl__head"
+              aria-expanded={isOpen}
+              onClick={() => toggle(e.roundNumber)}
+            >
               <span className="tl__dot" aria-hidden="true" />
               <span className="tl__mo">
                 Месяц {String(e.roundNumber).padStart(2, "0")}
               </span>
-            </div>
+              {!isOpen && <span className="tl__peek">{e.monthSummary}</span>}
+              <span className="tl__chev" aria-hidden="true">
+                {isOpen ? "▾" : "▸"}
+              </span>
+            </button>
 
-            <div className="tl__body">
-              <p className="tl__summary">{e.monthSummary}</p>
+            {isOpen && (
+              <div className="tl__body">
+                <p className="tl__summary">{e.monthSummary}</p>
 
               {e.externalEvent && (
                 <div className="tl__event">
@@ -110,8 +147,9 @@ export function HistoryTimeline({
                     </span>
                   ))}
                 </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

@@ -47,9 +47,11 @@ describe("cityPalette", () => {
     expect(collapse.litWindows).toBeLessThan(prosperity.litWindows);
   });
 
-  it("пожары: в процветании 0, в коллапсе много, коллапс > кризис > напряжение", () => {
+  it("пожары: спокойные состояния (вкл. напряжение) не горят, огонь — от кризиса", () => {
     expect(cityPalette("prosperity").fires).toBe(0);
     expect(cityPalette("stability").fires).toBe(0);
+    // Напряжение — стартовый фон первого раунда: без огня.
+    expect(cityPalette("tension").fires).toBe(0);
     expect(cityPalette("collapse").fires).toBeGreaterThanOrEqual(4);
     expect(cityPalette("collapse").fires).toBeGreaterThan(
       cityPalette("crisis").fires,

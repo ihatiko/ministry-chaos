@@ -169,6 +169,34 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  animation: saved-slam 0.4s cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+@keyframes saved-slam {
+  0% {
+    transform: scale(1.5) rotate(-4deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.96) rotate(1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.decision__chip:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decision__saved {
+    animation: none;
+  }
+  .decision__chip:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 .decision__dot {

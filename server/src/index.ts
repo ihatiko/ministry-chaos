@@ -20,6 +20,17 @@ if (hasGame.c === 0) {
   console.log("База засеяна стартовыми данными");
 }
 
+// Восстановление после падения: если процесс убили во время обработки раунда,
+// раунд остаётся в 'processing' (применение шло в транзакции и не сохранилось,
+// поэтому частичных изменений нет). Возвращаем такие раунды в 'collecting',
+// чтобы ведущий мог запустить обработку заново, а не упирался в «уже обрабатывается».
+const stuck = db
+  .prepare("UPDATE rounds SET status = 'collecting' WHERE status = 'processing'")
+  .run();
+if (stuck.changes > 0) {
+  console.log(`Восстановлено зависших раундов (processing→collecting): ${stuck.changes}`);
+}
+
 const clientDir = resolve(__dirname, "../../client/dist");
 const provider = createProvider(config);
 const app = createApp({ db, config, clientDir, provider });

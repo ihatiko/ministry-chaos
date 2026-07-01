@@ -1,6 +1,6 @@
 // Нарративный статус страны (свободный текст от модели) → один из пяти настроений.
 // Настроение управляет палитрой города, цветом статус-пилла и пулом реплик жителей.
-import type { CountryMetricKey } from "@moc/shared";
+import type { CountryMetricKey, CountryMetrics, HistoryEntry } from "@moc/shared";
 
 export type CountryMood =
   | "prosperity"
@@ -96,7 +96,10 @@ const PALETTES: Record<CountryMood, CityPalette> = {
     smokeStacks: 2,
     density: 0.7,
     litWindows: 0.5,
-    fires: 1,
+    // «Напряжение» — стартовое/нейтральное состояние: город тусклый и дымит
+    // трубами, но НЕ полыхает. Огонь начинается только с кризиса — как следствие
+    // плохих решений, а не фон первого раунда.
+    fires: 0,
     ruins: 0,
   },
   crisis: {
@@ -146,6 +149,20 @@ export function ministryFireLevel(m: {
   return Math.max(byRep, byProblems);
 }
 
+/**
+ * Изменения показателей страны по итогам ПОСЛЕДНЕГО обработанного раунда
+ * (запись истории с наибольшим номером). Для стрелок ± на плитках метрик.
+ */
+export function latestCountryDeltas(
+  history: HistoryEntry[],
+): Partial<CountryMetrics> {
+  let latest: HistoryEntry | undefined;
+  for (const h of history) {
+    if (!latest || h.roundNumber > latest.roundNumber) latest = h;
+  }
+  return latest?.countryChanges ?? {};
+}
+
 /** Цвет бара показателя страны: высокий — хорошо, низкий — плохо. */
 export function metricTone(value: number): "good" | "warn" | "bad" {
   if (value >= 55) return "good";
@@ -153,14 +170,14 @@ export function metricTone(value: number): "good" | "warn" | "bad" {
   return "warn";
 }
 
-/** Короткие подписи восьми показателей страны для ленты метрик. */
+/** Подписи восьми показателей страны для ленты метрик. */
 export const COUNTRY_METRIC_LABELS: Record<CountryMetricKey, string> = {
   economy: "Экономика",
   trust: "Доверие",
-  quality_of_life: "Жизнь",
-  security: "Безопас.",
-  infrastructure: "Инфра",
+  quality_of_life: "Качество жизни",
+  security: "Безопасность",
+  infrastructure: "Инфраструктура",
   ecology: "Экология",
-  international: "Мир",
-  governance: "Управл.",
+  international: "Внешний мир",
+  governance: "Управление",
 };

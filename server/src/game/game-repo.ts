@@ -16,6 +16,8 @@ interface GameRow {
   country_metrics: string;
   country_problems: string;
   country_events: string;
+  total_rounds: number;
+  seriousness: number;
 }
 
 interface MinistryRow {
@@ -36,6 +38,8 @@ export interface GameInfo {
   country: CountryState;
   gameStatus: GameStatus;
   currentRound: number;
+  totalRounds: number;
+  seriousness: number;
 }
 
 // Состояние страны + статус игры из единственной строки game (JSON-поля распарсены)
@@ -43,7 +47,8 @@ export function getGame(db: Database.Database): GameInfo {
   const row = db
     .prepare(
       `SELECT country_name, status, country_status, current_round, summary,
-              country_metrics, country_problems, country_events
+              country_metrics, country_problems, country_events, total_rounds,
+              seriousness
        FROM game WHERE id = 1`,
     )
     .get() as GameRow | undefined;
@@ -63,7 +68,23 @@ export function getGame(db: Database.Database): GameInfo {
     country,
     gameStatus: row.status as GameStatus,
     currentRound: row.current_round,
+    // total_rounds может отсутствовать на очень старых БД до миграции — дефолт 12.
+    totalRounds: row.total_rounds || 12,
+    // 0 — валидное значение (максимум абсурда), поэтому проверяем именно на null/undefined.
+    seriousness: row.seriousness ?? 60,
   };
+}
+
+/** Сохранить число раундов в партии (клэмп 1..36). */
+export function setTotalRounds(db: Database.Database, rounds: number): void {
+  const clamped = Math.max(1, Math.min(36, Math.round(rounds)));
+  db.prepare("UPDATE game SET total_rounds = ? WHERE id = 1").run(clamped);
+}
+
+/** Сохранить серьёзность партии (клэмп 0..100). */
+export function setSeriousness(db: Database.Database, value: number): void {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  db.prepare("UPDATE game SET seriousness = ? WHERE id = 1").run(clamped);
 }
 
 function mapMinistry(row: MinistryRow): Ministry {

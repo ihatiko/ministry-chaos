@@ -1,0 +1,113 @@
+.asst {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 190;
+  pointer-events: none;
+  /* спрятан: уехал вниз и прозрачен */
+  transform: translateY(24px);
+  opacity: 0;
+  transition:
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.35s ease-out;
+}
+
+.asst--in {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.asst__inner {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.asst__bubble {
+  position: relative;
+  max-width: 230px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  transform-origin: bottom center;
+}
+
+.asst--in .asst__bubble {
+  animation: asst-pop 0.42s cubic-bezier(0.2, 1.3, 0.35, 1);
+}
+
+.asst__tail {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+
+.asst__char {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+}
+
+.asst--in .asst__char {
+  animation: asst-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes asst-pop {
+  0% {
+    transform: scale(0.6) translateY(8px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes asst-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asst {
+    transition: opacity 0.2s ease-out;
+    transform: none;
+  }
+  .asst--in .asst__bubble,
+  .asst--in .asst__char {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .asst {
+    right: 12px;
+    bottom: 12px;
+  }
+  .asst__bubble {
+    max-width: 190px;
+    font-size: 11.5px;
+  }
+}

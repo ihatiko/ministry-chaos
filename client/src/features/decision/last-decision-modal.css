@@ -1,0 +1,112 @@
+.ldm {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 10, 8, 0.72);
+  backdrop-filter: blur(2px);
+  animation: rt-fade 0.16s ease-out;
+}
+
+.ldm__card {
+  width: min(560px, 100%);
+  max-height: 84vh;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5);
+  padding: 18px 20px 22px;
+}
+
+.ldm__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.ldm__lab {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ldm__name {
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 18px;
+  text-transform: uppercase;
+  color: var(--ink);
+  letter-spacing: 0.4px;
+  margin-top: 3px;
+}
+
+.ldm__tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 8px;
+  text-transform: uppercase;
+}
+
+.ldm__x {
+  flex: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--muted);
+  padding: 2px 6px;
+}
+.ldm__x:hover {
+  color: var(--stamp);
+}
+
+.ldm__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.ldm__f dt {
+  font-family: var(--disp);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--stamp);
+  margin-bottom: 3px;
+}
+
+.ldm__f dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.ldm__style {
+  display: inline-block;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  border-radius: var(--r-sm);
+  padding: 2px 9px;
+  text-transform: lowercase;
+}
+
+.ldm__empty {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}

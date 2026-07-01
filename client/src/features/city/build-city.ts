@@ -98,6 +98,8 @@ export interface CityScene {
 
 export function buildCity(opts: CityBuildOptions): CityScene {
   const { ministries, mood, palette, perf, lowDetail, reducedMotion } = opts;
+  // Амплитуда тревожной дрожи города: растёт к кризису/коллапсу.
+  const crisisShake = mood === "collapse" ? 0.16 : mood === "crisis" ? 0.07 : 0;
   // Сид завязан на состав министерств → стабильная планировка между статусами.
   const seedStr = ministries.map((m) => m.id).join("|") || "city";
   const rnd = mulberry32(hashSeed(seedStr));
@@ -538,49 +540,73 @@ export function buildCity(opts: CityBuildOptions): CityScene {
   const buildingTops: Array<{ x: number; z: number; y: number }> = [];
   const ministryFires: Array<{ x: number; z: number; y: number; level: number }> =
     [];
-  interface FireFx {
-    cones: THREE.Mesh[];
-    glow: THREE.Sprite;
-    s: number;
+  interface Ember {
+    sprite: THREE.Sprite;
+    baseY: number;
+    speed: number;
     ph: number;
+  }
+  interface FireFx {
+    tongues: THREE.Mesh[];
+    glow: THREE.Sprite;
+    embers: Ember[];
+    s: number;
   }
   const fires: FireFx[] = [];
   let fireLightBudget = lowDetail ? 0 : 6;
-  const flameOuterGeo = track(new THREE.ConeGeometry(0.55, 2.0, 8));
-  const flameInnerGeo = track(new THREE.ConeGeometry(0.32, 1.35, 8));
+  const tongueGeo = track(new THREE.ConeGeometry(0.42, 1.7, 8));
+  // языки пламени: смещение x/z, множитель высоты, цвет (наружу оранжевый → внутрь жёлтый)
+  const tongueDefs: Array<[number, number, number, number]> = [
+    [0, 0, 1.2, 0xff5410],
+    [-0.3, 0.18, 0.85, 0xff8a1a],
+    [0.28, -0.16, 0.7, 0xffcf3a],
+  ];
+  // Мягкая радиальная текстура (белый центр → прозрачный край). Без неё спрайт
+  // рисуется сплошным квадратом — что и давало «янтарный куб» вокруг пожара.
+  const softGlowTex = (() => {
+    const S = 64;
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    const x = c.getContext("2d")!;
+    const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, S, S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    track(tex);
+    return tex;
+  })();
+
   function makeFire(x: number, y: number, z: number, level: number) {
-    const s = 0.7 + level * 1.2;
+    const s = 0.7 + level * 1.25;
     const grp = new THREE.Group();
-    const outer = new THREE.Mesh(
-      flameOuterGeo,
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xff6a1a,
-          emissive: 0xff5410,
-          emissiveIntensity: 3.2,
-          transparent: true,
-          opacity: 0.96,
-        }),
-      ),
-    );
-    const inner = new THREE.Mesh(
-      flameInnerGeo,
-      track(
-        new THREE.MeshStandardMaterial({
-          color: 0xffe27a,
-          emissive: 0xffcf3a,
-          emissiveIntensity: 3.6,
-        }),
-      ),
-    );
-    // пламя поднимается НАД крышей здания (origin группы = крыша)
-    outer.position.y = 1.0 * s;
-    inner.position.y = 0.85 * s;
-    outer.scale.setScalar(s);
-    inner.scale.setScalar(s);
+    const tongues: THREE.Mesh[] = [];
+    for (const [ox, oz, hs, col] of tongueDefs) {
+      const t = new THREE.Mesh(
+        tongueGeo,
+        track(
+          new THREE.MeshStandardMaterial({
+            color: col,
+            emissive: col,
+            emissiveIntensity: 3.2,
+            transparent: true,
+            opacity: 0.95,
+          }),
+        ),
+      );
+      t.position.set(ox * s, 0.85 * s * hs, oz * s);
+      t.scale.set(s * 0.9, s * hs, s * 0.9);
+      t.userData = { ph: rnd() * 6, hs };
+      grp.add(t);
+      tongues.push(t);
+    }
     const glow = new THREE.Sprite(
       track(
         new THREE.SpriteMaterial({
+          map: softGlowTex,
           color: 0xff8a2a,
           transparent: true,
           opacity: 0.55,
@@ -589,21 +615,41 @@ export function buildCity(opts: CityBuildOptions): CityScene {
         }),
       ) as THREE.SpriteMaterial,
     );
-    glow.scale.set(3.6 * s, 3.6 * s, 1);
+    glow.scale.set(4.2 * s, 4.2 * s, 1);
     glow.position.y = 1.0 * s;
     grp.add(glow);
-    grp.add(outer);
-    grp.add(inner);
-    // точечный источник — оранжевое зарево на соседние здания (бюджет ограничен)
+    // летящие вверх искры
+    const embers: Ember[] = [];
+    if (!lowDetail && !reducedMotion) {
+      for (let e = 0; e < 4; e++) {
+        const sp = new THREE.Sprite(
+          track(
+            new THREE.SpriteMaterial({
+              map: softGlowTex,
+              color: 0xffb04a,
+              transparent: true,
+              opacity: 0.9,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending,
+            }),
+          ) as THREE.SpriteMaterial,
+        );
+        sp.scale.set(0.16, 0.16, 1);
+        const by = 1.1 * s;
+        sp.position.set((rnd() - 0.5) * s, by, (rnd() - 0.5) * s);
+        grp.add(sp);
+        embers.push({ sprite: sp, baseY: by, speed: 1.4 + rnd() * 1.6, ph: rnd() });
+      }
+    }
     if (fireLightBudget > 0) {
       fireLightBudget--;
-      const light = new THREE.PointLight(0xff5a1a, 2.6 + level * 2.2, 11, 1.6);
+      const light = new THREE.PointLight(0xff5a1a, 3 + level * 2.6, 12, 1.6);
       light.position.set(0, 1.2 * s, 0);
       grp.add(light);
     }
     grp.position.set(x, y, z);
     group.add(grp);
-    fires.push({ cones: [outer, inner], glow, s, ph: rnd() * 6 });
+    fires.push({ tongues, glow, embers, s });
   }
 
   for (let i = 0; i < NB; i++)
@@ -884,18 +930,30 @@ export function buildCity(opts: CityBuildOptions): CityScene {
     );
     winMat.emissiveIntensity =
       palette.litWindows * 2.2 + Math.sin(now * 0.004) * 0.15;
-    // мерцание пламени
+    // мерцание пламени + летящие искры
     if (!reducedMotion) {
       for (const f of fires) {
-        const flick =
-          0.9 +
-          Math.sin(now * 0.02 + f.ph) * 0.2 +
-          Math.sin(now * 0.05 + f.ph * 2) * 0.1;
-        for (const c of f.cones) {
-          c.scale.set(f.s, f.s * flick, f.s);
-          (c.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.2 + flick;
+        for (const t of f.tongues) {
+          const ud = t.userData as { ph: number; hs: number };
+          const flick =
+            0.85 +
+            Math.sin(now * 0.022 + ud.ph) * 0.22 +
+            Math.sin(now * 0.055 + ud.ph * 2) * 0.12;
+          t.scale.set(f.s * 0.9, f.s * ud.hs * flick, f.s * 0.9);
+          (t.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.6 + flick;
         }
-        (f.glow.material as THREE.SpriteMaterial).opacity = 0.2 + (flick - 0.9) * 0.5;
+        (f.glow.material as THREE.SpriteMaterial).opacity =
+          0.45 + Math.sin(now * 0.02 + f.s) * 0.15;
+        for (const em of f.embers) {
+          const life = (now * 0.001 * em.speed + em.ph) % 1;
+          em.sprite.position.y = em.baseY + life * 2.4;
+          (em.sprite.material as THREE.SpriteMaterial).opacity = 0.9 * (1 - life);
+        }
+      }
+      // Город «трясёт» при кризисе/коллапсе — нарастающая тревожная дрожь.
+      if (crisisShake > 0) {
+        group.position.x = Math.sin(now * 0.03) * crisisShake;
+        group.position.z = Math.cos(now * 0.041) * crisisShake;
       }
     }
   };

@@ -39,6 +39,15 @@ export function makeSetupView(): AdminSetupView {
   return {
     countryName: "Вымышляндия",
     countrySummary: "Стартовая сводка страны.",
+    countryStatus: "напряжение",
+    countryMetrics: {
+      economy: 52, trust: 46, quality_of_life: 50, security: 57,
+      infrastructure: 42, ecology: 39, international: 51, governance: 48,
+    },
+    countryProblems: [{ id: "c1", text: "Тестовая проблема страны" }],
+    turnMinutes: 15,
+    totalRounds: 12,
+    seriousness: 60,
     ministries: SETUP_POOL.map(([id, name, isBot, enabled], i) => ({
       id,
       name,
@@ -46,6 +55,13 @@ export function makeSetupView(): AdminSetupView {
       enabled,
       playerName: isBot ? "" : `Игрок ${i + 1}`,
       pin: String(1000 + i),
+      description: `Описание ${name}`,
+      reputation: 50,
+      influence: 50,
+      visibility: 50,
+      metrics: { quality: 48, coverage: 40 },
+      strengths: [`Сила ${name}`],
+      problems: [{ id: `${id}-p1`, text: `Проблема ${name}.` }],
     })),
   };
 }
@@ -69,6 +85,7 @@ export function makeRoundView(): AdminRoundView {
     roundNumber: 3,
     roundStatus: "collecting",
     gameStatus: "in_progress",
+    deadlineAt: null,
     submissions: MINISTRIES.map(([id, name, isBot]) => {
       // Сдали: digital и health; остальные — нет.
       const submitted = id === "digital" || id === "health";

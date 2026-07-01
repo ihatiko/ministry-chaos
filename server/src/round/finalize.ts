@@ -15,8 +15,10 @@ import { getHistory } from "../game/history-repo.js";
 import { insertLlmLog } from "./llm-log.js";
 import { RoundProcessingError } from "./process-round.js";
 
-// Всего раундов в партии (после 12-го — финал).
-const TOTAL_ROUNDS = 12;
+// Внутрипроцессный замок: сервер — один процесс, поэтому простого флага
+// достаточно, чтобы два параллельных POST /admin/finalize не сделали два вызова
+// LLM и не перезаписали отчёт друг друга (better-sqlite3 синхронный, гонка — на await).
+let finalizeInFlight = false;
 
 // Понятная ошибка готовности финала — её текст уходит ведущему. Маппится в 409
 // (игра ещё не готова / уже финализирована). Невалидный ответ модели — это
@@ -87,22 +89,27 @@ export async function finalizeGame(
   provider: LlmProvider,
   _config: AppConfig,
 ): Promise<FinalReport> {
-  const { gameStatus, currentRound, country } = getGame(db);
+  const { gameStatus, currentRound, country, totalRounds, seriousness } =
+    getGame(db);
   if (gameStatus === "finalized") {
     throw new FinalizeError("Игра уже финализирована");
   }
   if (gameStatus !== "in_progress") {
     throw new FinalizeError("Игра ещё не готова к финалу");
   }
-  // Готовы к финалу только после обработанного 12-го раунда.
+  // Готовы к финалу только после обработанного последнего раунда.
   const lastRound = db
     .prepare("SELECT status FROM rounds WHERE round_number = ?")
-    .get(TOTAL_ROUNDS) as { status: string } | undefined;
-  if (currentRound !== TOTAL_ROUNDS || lastRound?.status !== "processed") {
+    .get(totalRounds) as { status: string } | undefined;
+  if (currentRound !== totalRounds || lastRound?.status !== "processed") {
     throw new FinalizeError("Игра ещё не готова к финалу");
   }
-
-  const ministries = getMinistries(db);
+  if (finalizeInFlight) {
+    throw new FinalizeError("Финализация уже идёт — дождитесь завершения");
+  }
+  finalizeInFlight = true;
+  try {
+    const ministries = getMinistries(db);
   const leaderboard = getLeaderboard(db); // абсолютный капитал, по убыванию
   const history = getHistory(db);
   const compactHistory = history.length
@@ -112,10 +119,11 @@ export async function finalizeGame(
     ? country.events.map((e) => `- ${e}`).join("\n")
     : "—";
 
-  const systemPrompt = loadPrompt("game-master.system.md");
-  const responseFormat = loadPrompt("final-report.schema.md");
+  const systemPrompt = loadPrompt("game-master.system.md", {}, db);
+  const responseFormat = loadPrompt("final-report.schema.md", {}, db);
   const userPrompt = loadPrompt("final-summary.user.md", {
-    round_count: String(TOTAL_ROUNDS),
+    round_count: String(totalRounds),
+    seriousness: String(seriousness),
     country_name: country.name,
     country_status: country.status,
     country_summary: country.summary,
@@ -126,7 +134,7 @@ export async function finalizeGame(
     history: compactHistory,
     key_events: keyEvents,
     response_format: responseFormat,
-  });
+  }, db);
   const messages: LlmMessage[] = [
     { role: "system", content: systemPrompt },
     { role: "user", content: userPrompt },
@@ -207,5 +215,8 @@ export async function finalizeGame(
   });
   tx();
 
-  return report;
+    return report;
+  } finally {
+    finalizeInFlight = false;
+  }
 }

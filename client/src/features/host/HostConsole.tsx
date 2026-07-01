@@ -1,19 +1,23 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import type { AdminRoundView, FinalReport, GameStateDTO, HistoryEntry } from "@moc/shared";
+import { TurnTimer } from "../turn-timer/TurnTimer.js";
+import { useCountdown } from "../turn-timer/useCountdown.js";
+import { usePolling } from "../../shared/usePolling.js";
 import { COUNTRY_METRIC_KEYS } from "@moc/shared";
 import { api, ApiError } from "../../shared/api/client.js";
 import {
   COUNTRY_METRIC_LABELS,
+  latestCountryDeltas,
   moodTone,
   resolveMood,
 } from "../../shared/country-status.js";
 import { Card, Leaderboard, MetricBar, StatPill } from "../../shared/ui/index.js";
-import { HistoryTimeline } from "../history/HistoryTimeline.js";
 import { FinalReportPanel } from "../final/FinalReportPanel.js";
 import { RoundSubmissions } from "./RoundSubmissions.js";
-import { LogsPanel } from "./LogsPanel.js";
+import { HistoryLogsTabs } from "./HistoryLogsTabs.js";
 import { ConfirmModal } from "./ConfirmModal.js";
 import { RoundTransition } from "../round-transition/RoundTransition.js";
+import { RoundProcessing } from "../round-transition/RoundProcessing.js";
 import { useRoundTransition } from "../round-transition/useRoundTransition.js";
 
 // Воксель-город грузится лениво (WebGL не нужен на первом кадре, не мешает тестам).
@@ -70,6 +74,13 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
     void loadRound();
     void loadHistory();
   }, [loadRound, loadHistory]);
+
+  // Реактивность без сокетов (§22): тихо опрашиваем ходы и историю — ведущий видит,
+  // как министры сдают решения, и итоги обработанного раунда без ручного «Обновить».
+  usePolling(() => {
+    void loadRound();
+    void loadHistory();
+  }, 2000);
 
   async function handleProcess() {
     setProcessing(true);
@@ -130,22 +141,49 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
   const roundStatus = game.round.status;
   const monthLabel =
     game.gameStatus === "setup" || roundStatus === "setup"
-      ? "Сетап"
-      : `Месяц ${String(roundNumber).padStart(2, "0")} / 12`;
+      ? "Настройка"
+      : `Месяц ${String(roundNumber).padStart(2, "0")} / ${game.totalRounds}`;
   const tone = moodTone(resolveMood(game.country.status));
-  // Финализация доступна только после обработки 12-го раунда и пока игра идёт.
+  // Финализация доступна только после обработки последнего раунда и пока игра идёт.
   const canFinalize =
-    roundNumber >= 12 &&
+    roundNumber >= game.totalRounds &&
     roundStatus === "processed" &&
     game.gameStatus === "in_progress";
-  // Обработка недоступна, пока раунд уже обработан и нового нет (финал партии).
-  const processDisabled = processing || roundStatus === "processed";
+  // Обработка недоступна: пока идёт локальная обработка, ИЛИ сервер уже держит раунд
+  // в 'processing' (это переживает F5 — после обновления кнопка остаётся заблокированной,
+  // нельзя запустить обработку второй раз), ИЛИ раунд уже обработан.
+  const serverProcessing = roundStatus === "processing";
+  const processDisabled =
+    processing || serverProcessing || roundStatus === "processed";
   const botMinistryIds = new Set(
     game.ministries.filter((m) => m.isBot).map((m) => m.id),
   );
+  // Дельты показателей страны за последний обработанный раунд — стрелки ± на плитках.
+  const lastDeltas = latestCountryDeltas(history);
+
+  // Таймер хода: берём дедлайн из свежего round view, иначе из состояния игры.
+  const deadlineAt = round?.deadlineAt ?? game.round.deadlineAt ?? null;
+  const turnCd = useCountdown(deadlineAt);
+  // Автопроход: как только дедлайн истёк, пульт ведущего сам запускает обработку.
+  // Гвард по строке дедлайна — ровно один автозапуск на раунд; при ошибке не
+  // зацикливаемся (флаг остаётся, ведущий жмёт «Повторить» вручную).
+  const autoFiredRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!deadlineAt || !turnCd.expired) return;
+    if (game.gameStatus !== "in_progress") return;
+    if (roundStatus !== "collecting" && roundStatus !== "ready") return;
+    if (processing || autoFiredRef.current === deadlineAt) return;
+    autoFiredRef.current = deadlineAt;
+    void handleProcess();
+    // handleProcess намеренно вне зависимостей: гвард autoFiredRef исключает повтор.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadlineAt, turnCd.expired, roundStatus, game.gameStatus, processing]);
 
   return (
     <div className="host__wrap">
+      {(processing || serverProcessing) && (
+        <RoundProcessing round={game.round.number} />
+      )}
       {shownRound !== null && (
         <RoundTransition round={shownRound} onDone={dismiss} />
       )}
@@ -190,6 +228,7 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
               <MetricBar
                 label={COUNTRY_METRIC_LABELS[key]}
                 value={game.country.metrics[key]}
+                delta={lastDeltas[key]}
               />
             </div>
           ))}
@@ -211,7 +250,15 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
                       ? "обрабатывается"
                       : "идёт сбор ходов"}
               </span>
+              {deadlineAt && <TurnTimer deadlineAt={deadlineAt} />}
             </div>
+            {deadlineAt && (
+              <p className="control__timer-note">
+                {turnCd.expired
+                  ? "Время вышло — раунд обрабатывается автоматически, не сдавшие «прогуляли»."
+                  : "По истечении раунд обработается автоматически: кто не сдал — «прогулял»."}
+              </p>
+            )}
 
             <div className="control__actions">
               <button
@@ -220,7 +267,9 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
                 onClick={() => void handleProcess()}
                 disabled={processDisabled}
               >
-                {processing ? "Обрабатываю…" : "Обработать раунд"}
+                {processing || serverProcessing
+                  ? "Обрабатываю…"
+                  : "Обработать раунд"}
               </button>
               <button
                 type="button"
@@ -299,11 +348,7 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
             />
           </Card>
 
-          <Card title="История года">
-            <HistoryTimeline entries={history} />
-          </Card>
-
-          <LogsPanel />
+          <HistoryLogsTabs history={history} />
         </div>
       </div>
 

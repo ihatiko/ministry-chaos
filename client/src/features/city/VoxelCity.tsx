@@ -55,7 +55,8 @@ function Scene({
   // подгонка ортографического зума под размер вьюпорта
   useEffect(() => {
     const cam = camera as THREE.OrthographicCamera;
-    cam.zoom = Math.max(6, Math.min(22, Math.min(size.width, size.height) / 30));
+    // Мельче масштаб — виден весь квартал, здания не вылезают за кадр.
+    cam.zoom = Math.max(5, Math.min(14, Math.min(size.width, size.height) / 44));
     cam.updateProjectionMatrix();
   }, [camera, size.width, size.height]);
 
@@ -121,6 +122,18 @@ export default function VoxelCity({
   const mood = useMemo(() => resolveMood(countryStatus), [countryStatus]);
   const palette = useMemo(() => cityPalette(mood), [mood]);
 
+  // Стабильная сигнатура города: меняется только когда меняется то, что реально
+  // влияет на сцену (состав, репутация/проблемы → уровень огня, тип). Опрос отдаёт
+  // новый массив ministries каждые 2с — но при том же контенте сигнатура та же,
+  // поэтому buildCity НЕ пересобирается и вращение не дёргается.
+  const cityKey = useMemo(
+    () =>
+      ministries
+        .map((m) => `${m.id}:${m.reputation}:${m.problemsCount}:${m.isBot ? 1 : 0}`)
+        .join("|"),
+    [ministries],
+  );
+
   const built = useMemo(
     () =>
       buildCity({
@@ -131,7 +144,10 @@ export default function VoxelCity({
         lowDetail,
         reducedMotion,
       }),
-    [ministries, mood, palette, lowDetail, reducedMotion],
+    // ministries намеренно вне зависимостей — его контент представлен cityKey;
+    // иначе новый массив с тем же содержимым каждый опрос пересобирал бы город.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cityKey, mood, palette, lowDetail, reducedMotion],
   );
 
   useEffect(() => () => built.dispose(), [built]);
@@ -191,7 +207,7 @@ export default function VoxelCity({
         dpr={lowDetail ? 1 : [1, 2]}
         shadows={lowDetail ? false : "soft"}
         frameloop={reducedMotion ? "demand" : "always"}
-        camera={{ position: [40, 30, 40], near: -120, far: 260, zoom: 12 }}
+        camera={{ position: [40, 30, 40], near: -120, far: 260, zoom: 9 }}
         gl={{ antialias: !lowDetail, alpha: true }}
         onCreated={({ scene, gl }) => {
           scene.fog = new THREE.Fog(palette.fog, 44, 130);

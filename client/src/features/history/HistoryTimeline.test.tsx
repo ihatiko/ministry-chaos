@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { HistoryEntry } from "@moc/shared";
 import { HistoryTimeline } from "./HistoryTimeline.js";
 
@@ -30,27 +31,37 @@ function makeEntries(): HistoryEntry[] {
 }
 
 describe("HistoryTimeline", () => {
-  it("рендерит месяц, сводку, событие, изменения страны и рейтинг", () => {
+  it("последний месяц раскрыт, ранние — свёрнуты в превью", () => {
     render(
       <HistoryTimeline entries={makeEntries()} ownMinisterId="u-economy" />,
     );
 
+    // оба месяца присутствуют заголовками
     expect(screen.getByText("Месяц 01")).toBeInTheDocument();
     expect(screen.getByText("Месяц 02")).toBeInTheDocument();
-    expect(screen.getByText("Старт реформ прошёл осторожно.")).toBeInTheDocument();
-    expect(screen.getByText("«Забастовка транспортников.»")).toBeInTheDocument();
 
-    // дельты страны с подписями
+    // последний месяц (02) раскрыт — видно тело: событие, дельта, рейтинг
+    expect(screen.getByText("«Забастовка транспортников.»")).toBeInTheDocument();
+    expect(screen.getByText("Безопасность −4")).toBeInTheDocument();
+    expect(screen.getAllByText(/Министр цифры/).length).toBeGreaterThan(0);
+
+    // ранний месяц (01) свёрнут: сводка видна как превью, а тело скрыто
+    expect(screen.getByText("Старт реформ прошёл осторожно.")).toBeInTheDocument();
+    expect(screen.queryByText("Экономика +3")).not.toBeInTheDocument();
+    expect(screen.queryByText("Сервисы стали стабильнее.")).not.toBeInTheDocument();
+  });
+
+  it("клик по свёрнутому месяцу раскрывает его содержимое", async () => {
+    const user = userEvent.setup();
+    render(
+      <HistoryTimeline entries={makeEntries()} ownMinisterId="u-economy" />,
+    );
+    await user.click(screen.getByRole("button", { name: /Месяц 01/ }));
+
     expect(screen.getByText("Экономика +3")).toBeInTheDocument();
     expect(screen.getByText("Доверие −2")).toBeInTheDocument();
-    expect(screen.getByText("Безопас. −4")).toBeInTheDocument();
-
-    // своё министерство (первый раунд)
     expect(screen.getByText("Сервисы стали стабильнее.")).toBeInTheDocument();
     expect(screen.getByText("Репутация +4")).toBeInTheDocument();
-
-    // рейтинг-снимок — имена видны
-    expect(screen.getAllByText(/Министр экономики/).length).toBeGreaterThan(0);
   });
 
   it("свежие месяцы идут сверху", () => {

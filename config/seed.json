@@ -72,7 +72,7 @@
   ],
   "users": [
     { "id": "admin", "name": "Ведущий", "pin": "0000", "role": "admin", "ministryId": null },
-    { "id": "p-digital", "name": "Министр цифры", "pin": "1111", "role": "minister", "ministryId": "digital" },
+    { "id": "p-digital", "name": "Министр цифрового развития", "pin": "1111", "role": "minister", "ministryId": "digital" },
     { "id": "p-health", "name": "Министр здравоохранения", "pin": "2222", "role": "minister", "ministryId": "health" },
     { "id": "p-education", "name": "Министр образования", "pin": "3333", "role": "minister", "ministryId": "education" },
     { "id": "p-economy", "name": "Министр экономики", "pin": "4444", "role": "minister", "ministryId": "economy" },

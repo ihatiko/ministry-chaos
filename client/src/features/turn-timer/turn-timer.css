@@ -1,0 +1,53 @@
+.turn-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--ink);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-timer__ic {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+/* Меньше минуты — тревожный акцент. Янтарный, а не красный: красный в шапке
+   зарезервирован за статусом страны, таймер говорит про «время». */
+.turn-timer--urgent {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+  background: color-mix(in srgb, var(--warn) 12%, var(--paper-2));
+}
+
+/* Время вышло — раунд вот-вот обработается автоматически. */
+.turn-timer--out {
+  color: #fff;
+  background: var(--warn);
+  border-color: #7c5518;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn-timer--urgent {
+    animation: turn-timer-pulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes turn-timer-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}

@@ -3,7 +3,7 @@ import type Database from "better-sqlite3";
 import type { DecisionInput } from "@moc/shared";
 import { makeTestDb, startGame, TEST_CONFIG } from "../test/helpers.js";
 import { MockProvider } from "../llm/mock.js";
-import { getGame, getMinistry, getRoundStatus } from "../game/game-repo.js";
+import { getGame, getMinistry, getRoundStatus, setTotalRounds } from "../game/game-repo.js";
 import { getDecision, upsertDecision } from "../game/decision-repo.js";
 import { getHistory } from "../game/history-repo.js";
 import { processRound, TECHNICAL_MOVE } from "./process-round.js";
@@ -100,6 +100,23 @@ describe("processRound — успешный раунд", () => {
 
     // лог обработки появился
     expect(logsByType(db, "process-round")).toHaveLength(1);
+  });
+
+  it("на последнем раунде (totalRounds) не создаёт следующий раунд", async () => {
+    const db = makeTestDb();
+    startGame(db, 1, "ready");
+    setTotalRounds(db, 1); // партия из одного раунда
+    submitDigital(db);
+
+    const provider = new MockProvider([
+      JSON.stringify({ monthSummary: "Единственный месяц.", rating: [] }),
+    ]);
+    await processRound(db, provider, TEST_CONFIG);
+
+    // Раунд 1 обработан, но раунда 2 нет и current_round не сдвинулся.
+    expect(getRoundStatus(db, 1)).toBe("processed");
+    expect(getRoundStatus(db, 2)).toBeNull();
+    expect(getGame(db).currentRound).toBe(1);
   });
 });
 

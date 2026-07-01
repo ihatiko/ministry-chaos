@@ -16,7 +16,10 @@ CREATE TABLE IF NOT EXISTS game (
   summary TEXT NOT NULL,
   country_metrics TEXT NOT NULL,
   country_problems TEXT NOT NULL,
-  country_events TEXT NOT NULL
+  country_events TEXT NOT NULL,
+  turn_seconds INTEGER NOT NULL DEFAULT 900,
+  total_rounds INTEGER NOT NULL DEFAULT 12,
+  seriousness INTEGER NOT NULL DEFAULT 60
 );
 
 CREATE TABLE IF NOT EXISTS ministries (
@@ -36,7 +39,8 @@ CREATE TABLE IF NOT EXISTS political_capital (
 
 CREATE TABLE IF NOT EXISTS rounds (
   round_number INTEGER PRIMARY KEY,
-  status TEXT NOT NULL
+  status TEXT NOT NULL,
+  deadline_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS decisions (
@@ -81,5 +85,10 @@ CREATE TABLE IF NOT EXISTS llm_logs (
 CREATE TABLE IF NOT EXISTS final_report (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   report TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prompts (
+  name TEXT PRIMARY KEY,
+  content TEXT NOT NULL
 );
 `;

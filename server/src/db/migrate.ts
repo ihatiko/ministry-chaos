@@ -17,7 +17,15 @@ interface ExpectedColumn {
 const EXPECTED_COLUMNS: Record<string, ExpectedColumn[]> = {
   game: [
     { name: "country_status", ddl: "country_status TEXT NOT NULL DEFAULT 'стабильность'" },
+    // Время на ход (сек) — механика таймера; на старых БД дефолт 900 (15 минут).
+    { name: "turn_seconds", ddl: "turn_seconds INTEGER NOT NULL DEFAULT 900" },
+    // Число раундов в партии — настраиваемое; на старых БД дефолт 12.
+    { name: "total_rounds", ddl: "total_rounds INTEGER NOT NULL DEFAULT 12" },
+    // Серьёзность партии (0..100): ниже — абсурднее и смешнее события. Дефолт 60.
+    { name: "seriousness", ddl: "seriousness INTEGER NOT NULL DEFAULT 60" },
   ],
+  // Дедлайн раунда (ISO-строка) — момент авто-обработки по таймеру; nullable.
+  rounds: [{ name: "deadline_at", ddl: "deadline_at TEXT" }],
   // Абсолютный снимок рейтинга (LeaderboardEntry[]) ПОСЛЕ применения раунда —
   // добавлен на этапе 6A; на старых БД достраиваем с дефолтом '[]'.
   round_results: [

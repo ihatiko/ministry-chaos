@@ -163,13 +163,34 @@ export interface LeaderboardEntry {
 // Состояние игры для текущего пользователя
 export interface GameStateDTO {
   country: CountryState;
-  round: { number: number; status: RoundStatus | "setup" };
+  round: {
+    number: number;
+    status: RoundStatus | "setup";
+    // ISO-время дедлайна текущего раунда (сбор ходов). null — вне фазы сбора.
+    deadlineAt: string | null;
+  };
   gameStatus: GameStatus;
+  // Всего раундов (месяцев) в партии — настраивается ведущим, по умолчанию 12.
+  totalRounds: number;
   ministries: MinistrySummary[];
   leaderboard: LeaderboardEntry[];
   ownMinistry: MinistryDetail | null;
   // true, если идёт игра и текущий раунд ещё не обработан — форму решения можно менять
   decisionEditable: boolean;
+}
+
+// Решения всех министерств за ПОСЛЕДНИЙ обработанный раунд — прозрачность между
+// командами (раскрываются только после обработки, не текущий сбор ходов).
+export interface LastRoundDecisionEntry {
+  ministryId: string;
+  ministryName: string;
+  isBot: boolean;
+  decision: Decision | null; // null — команда не сдавала / бот без хода / нет данных
+}
+
+export interface LastRoundDecisionsDTO {
+  roundNumber: number | null; // null, если ещё не было обработанных раундов
+  entries: LastRoundDecisionEntry[];
 }
 
 // Запись истории для министра (без сырых решений других министров)
@@ -217,33 +238,73 @@ export interface FinalReport {
 
 // --- DTO администратора-ведущего (этап 5B) ---
 
+// Редактируемые стартовые поля министерства (кроме имени/PIN/типа).
+export interface MinistrySetupFields {
+  // Описание — краткий профиль ведомства (подаётся модели).
+  description: string;
+  // Стартовые репутация/влияние/видимость (0..100).
+  reputation: number;
+  influence: number;
+  visibility: number;
+  // Стартовые внутренние метрики министерства (ключи фиксированы сидом, значения 0..100).
+  metrics: Record<string, number>;
+  // Стартовые сильные стороны ведомства (свободный список строк).
+  strengths: string[];
+  // Стартовые слабые стороны/проблемы ведомства ({id, text}).
+  problems: Problem[];
+}
+
 // Экран настройки игры: страна + по каждому министерству имя игрока и PIN
 export interface AdminSetupView {
   countryName: string;
   countrySummary: string;
-  ministries: Array<{
-    id: string;
-    name: string;
-    isBot: boolean;
-    // включено ли министерство в партию (по умолчанию 8 министерств из ТЗ — да)
-    enabled: boolean;
-    playerName: string;
-    pin: string;
-  }>;
+  // Стартовый нарративный статус страны (например, «напряжение»).
+  countryStatus: string;
+  // Стартовые показатели страны (8 ключей, 0..100).
+  countryMetrics: CountryMetrics;
+  // Стартовые проблемы страны.
+  countryProblems: Problem[];
+  // Время на один ход (сбор решений), в минутах. По истечении раунд обрабатывается
+  // автоматически: не сдавшие живые министры получают технический ход. По умолчанию 15.
+  turnMinutes: number;
+  // Число раундов (месяцев) в партии. По умолчанию 12.
+  totalRounds: number;
+  // Серьёзность партии (0..100): ниже — абсурднее/смешнее события (на минимуме — гротеск,
+  // напр. нашествие котиков), выше — строгий реализм. По умолчанию 60.
+  seriousness: number;
+  ministries: Array<
+    {
+      id: string;
+      name: string;
+      isBot: boolean;
+      // включено ли министерство в партию (по умолчанию 8 министерств из ТЗ — да)
+      enabled: boolean;
+      playerName: string;
+      pin: string;
+    } & MinistrySetupFields
+  >;
 }
 
 // Полезная нагрузка сохранения настройки (PUT /api/admin/setup)
 export interface AdminSetupInput {
   countryName: string;
   countrySummary: string;
-  ministries: Array<{
-    id: string;
-    isBot: boolean;
-    enabled: boolean;
-    name: string;
-    playerName: string;
-    pin: string;
-  }>;
+  countryStatus: string;
+  countryMetrics: CountryMetrics;
+  countryProblems: Problem[];
+  turnMinutes: number;
+  totalRounds: number;
+  seriousness: number;
+  ministries: Array<
+    {
+      id: string;
+      isBot: boolean;
+      enabled: boolean;
+      name: string;
+      playerName: string;
+      pin: string;
+    } & MinistrySetupFields
+  >;
 }
 
 // Сводка по текущему раунду для ведущего: кто из министерств сдал решение
@@ -251,6 +312,8 @@ export interface AdminRoundView {
   roundNumber: number;
   roundStatus: RoundStatus | "setup";
   gameStatus: GameStatus;
+  // ISO-время дедлайна текущего раунда; null вне фазы сбора.
+  deadlineAt: string | null;
   submissions: Array<{
     ministryId: string;
     ministryName: string;
@@ -258,6 +321,15 @@ export interface AdminRoundView {
     submitted: boolean;
     decision: Decision | null;
   }>;
+}
+
+// Промпт игрового мастера для просмотра/редактирования ведущим.
+export interface PromptView {
+  name: string;
+  // Текущий текст: кастом ведущего, иначе файл-дефолт.
+  content: string;
+  // Сохранён ли кастомный вариант (иначе используется файл-дефолт).
+  isCustom: boolean;
 }
 
 // Запись лога обращения к модели (поля llm_logs) для просмотра ведущим

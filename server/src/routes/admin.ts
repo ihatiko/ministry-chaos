@@ -4,8 +4,18 @@ import type {
   AdminRoundView,
   AdminSetupInput,
   AdminSetupView,
+  CountryMetrics,
   LlmLogView,
+  Problem,
+  PromptView,
 } from "@moc/shared";
+import { COUNTRY_METRIC_KEYS } from "@moc/shared";
+
+// Приводит значение к целому 0..100; не-число → fallback.
+function clamp100(v: unknown, fallback: number): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(v)));
+}
 import type { AppConfig } from "../config.js";
 import type { LlmProvider } from "../llm/provider.js";
 import { requireAuth, requireAdmin } from "../auth/middleware.js";
@@ -15,13 +25,31 @@ import {
   getMinistries,
   getMinistry,
   getRoundStatus,
+  setSeriousness,
+  setTotalRounds,
 } from "../game/game-repo.js";
 import { getDecisionsForRound } from "../game/decision-repo.js";
+import {
+  getRoundDeadline,
+  getTurnSeconds,
+  openRoundDeadline,
+  setTurnSeconds,
+  turnMinutesToSeconds,
+} from "../game/timer-repo.js";
 import { getUserById } from "../auth/users-repo.js";
 import { processRound, RoundProcessingError } from "../round/process-round.js";
 import { finalizeGame, FinalizeError } from "../round/finalize.js";
 import { resetGame } from "../seed.js";
 import { loadSeed } from "../seed-loader.js";
+import {
+  PROMPT_NAMES,
+  getPromptContent,
+  getPromptOverride,
+  getPromptDefault,
+  isKnownPrompt,
+  resetPromptOverride,
+  setPromptOverride,
+} from "../llm/prompt-loader.js";
 
 // --- Сборка экрана настройки из БД ---
 // Ведущему отдаём ВЕСЬ пул министерств (включая выключенные) — он вкл/выкл их на сетапе.
@@ -36,11 +64,24 @@ function buildSetupView(db: Database.Database): AdminSetupView {
       enabled: m.enabled,
       playerName: player?.name ?? "",
       pin: player?.pin ?? "",
+      description: m.description,
+      reputation: m.state.reputation,
+      influence: m.state.influence,
+      visibility: m.state.visibility,
+      metrics: m.state.metrics,
+      strengths: m.state.strengths,
+      problems: m.state.problems,
     };
   });
   return {
     countryName: game.country.name,
     countrySummary: game.country.summary,
+    countryStatus: game.country.status,
+    countryMetrics: game.country.metrics,
+    countryProblems: game.country.problems,
+    turnMinutes: Math.round(getTurnSeconds(db) / 60),
+    totalRounds: game.totalRounds,
+    seriousness: game.seriousness,
     ministries,
   };
 }
@@ -60,6 +101,58 @@ function validateSetup(db: Database.Database, body: unknown): {
   }
   const countrySummary =
     typeof b.countrySummary === "string" ? b.countrySummary : "";
+
+  const countryStatus =
+    typeof b.countryStatus === "string" && b.countryStatus.trim()
+      ? b.countryStatus.trim()
+      : "стабильность";
+
+  // Стартовые показатели страны: 8 ключей, клампим 0..100 (не-числа → 50).
+  const rawCM = (b.countryMetrics ?? {}) as Record<string, unknown>;
+  const countryMetrics = {} as CountryMetrics;
+  for (const k of COUNTRY_METRIC_KEYS) {
+    countryMetrics[k] = clamp100(rawCM[k], 50);
+  }
+
+  // Стартовые проблемы страны: массив {id, text}; пустые тексты отбрасываем,
+  // id при отсутствии генерируем по порядку.
+  const rawProblems = Array.isArray(b.countryProblems) ? b.countryProblems : [];
+  const countryProblems: Problem[] = [];
+  rawProblems.forEach((p, i) => {
+    const pp = (p ?? {}) as Record<string, unknown>;
+    const text = typeof pp.text === "string" ? pp.text.trim() : "";
+    if (!text) return;
+    const id =
+      typeof pp.id === "string" && pp.id.trim() ? pp.id.trim() : `c${i + 1}`;
+    countryProblems.push({ id, text });
+  });
+
+  // Время на ход (мин): по умолчанию 15, диапазон 1..1440.
+  const rawTurn = typeof b.turnMinutes === "number" ? b.turnMinutes : 15;
+  let turnMinutes = 15;
+  if (!Number.isFinite(rawTurn) || rawTurn < 1 || rawTurn > 1440) {
+    errors.push("Время на ход: от 1 до 1440 минут");
+  } else {
+    turnMinutes = rawTurn;
+  }
+
+  // Число раундов: по умолчанию 12, диапазон 1..36.
+  const rawRounds = typeof b.totalRounds === "number" ? b.totalRounds : 12;
+  let totalRounds = 12;
+  if (!Number.isFinite(rawRounds) || rawRounds < 1 || rawRounds > 36) {
+    errors.push("Количество раундов: от 1 до 36");
+  } else {
+    totalRounds = Math.round(rawRounds);
+  }
+
+  // Серьёзность: по умолчанию 60, диапазон 0..100.
+  const rawSer = typeof b.seriousness === "number" ? b.seriousness : 60;
+  let seriousness = 60;
+  if (!Number.isFinite(rawSer) || rawSer < 0 || rawSer > 100) {
+    errors.push("Серьёзность: от 0 до 100");
+  } else {
+    seriousness = Math.round(rawSer);
+  }
 
   const rawMinistries = Array.isArray(b.ministries) ? b.ministries : [];
   if (rawMinistries.length === 0) {
@@ -119,7 +212,57 @@ function validateSetup(db: Database.Database, body: unknown): {
       }
     }
 
-    ministries.push({ id, isBot, enabled, name, playerName, pin });
+    // Расширенные стартовые поля министерства (клампим числа, метрики — только 0..100).
+    const description = typeof m.description === "string" ? m.description : "";
+    const reputation = clamp100(m.reputation, 50);
+    const influence = clamp100(m.influence, 50);
+    const visibility = clamp100(m.visibility, 50);
+    const rawMM = (m.metrics ?? {}) as Record<string, unknown>;
+    const metrics: Record<string, number> = {};
+    for (const [k, v] of Object.entries(rawMM)) {
+      if (typeof v === "number" && Number.isFinite(v)) {
+        metrics[k] = Math.max(0, Math.min(100, Math.round(v)));
+      }
+    }
+
+    // Сильные стороны: массив строк; пустые/не-строки отбрасываем, тримим.
+    const rawStrengths = Array.isArray(m.strengths) ? m.strengths : [];
+    const strengths: string[] = [];
+    for (const s of rawStrengths) {
+      const text = typeof s === "string" ? s.trim() : "";
+      if (text) strengths.push(text);
+    }
+
+    // Слабые стороны/проблемы: массив {id, text}; пустые тексты отбрасываем,
+    // id при отсутствии генерируем по порядку (уникально в рамках ведомства).
+    const rawMinProblems = Array.isArray(m.problems) ? m.problems : [];
+    const problems: Problem[] = [];
+    rawMinProblems.forEach((p, i) => {
+      const pp = (p ?? {}) as Record<string, unknown>;
+      const text = typeof pp.text === "string" ? pp.text.trim() : "";
+      if (!text) return;
+      const pid =
+        typeof pp.id === "string" && pp.id.trim()
+          ? pp.id.trim()
+          : `${id || "m"}-${i + 1}`;
+      problems.push({ id: pid, text });
+    });
+
+    ministries.push({
+      id,
+      isBot,
+      enabled,
+      name,
+      playerName,
+      pin,
+      description,
+      reputation,
+      influence,
+      visibility,
+      metrics,
+      strengths,
+      problems,
+    });
   }
 
   if (enabledCount < 2) {
@@ -130,7 +273,20 @@ function validateSetup(db: Database.Database, body: unknown): {
   }
 
   if (errors.length > 0) return { errors };
-  return { errors, input: { countryName, countrySummary, ministries } };
+  return {
+    errors,
+    input: {
+      countryName,
+      countrySummary,
+      countryStatus,
+      countryMetrics,
+      countryProblems,
+      turnMinutes,
+      totalRounds,
+      seriousness,
+      ministries,
+    },
+  };
 }
 
 export function createAdminRouter(
@@ -165,17 +321,49 @@ export function createAdminRouter(
 
     const tx = db.transaction(() => {
       db.prepare(
-        "UPDATE game SET country_name = ?, summary = ? WHERE id = 1",
-      ).run(input.countryName, input.countrySummary);
+        `UPDATE game SET country_name = ?, summary = ?, country_status = ?,
+                country_metrics = ?, country_problems = ? WHERE id = 1`,
+      ).run(
+        input.countryName,
+        input.countrySummary,
+        input.countryStatus,
+        JSON.stringify(input.countryMetrics),
+        JSON.stringify(input.countryProblems),
+      );
+      setTurnSeconds(db, turnMinutesToSeconds(input.turnMinutes));
+      setTotalRounds(db, input.totalRounds);
+      setSeriousness(db, input.seriousness);
 
       const updMinistry = db.prepare(
-        "UPDATE ministries SET name = ?, is_bot = ?, enabled = ? WHERE id = ?",
+        `UPDATE ministries SET name = ?, description = ?, is_bot = ?, enabled = ?,
+                state = ? WHERE id = ?`,
       );
       const updUser = db.prepare("UPDATE users SET name = ?, pin = ? WHERE id = ?");
       for (const m of input.ministries) {
-        // player_id НЕ трогаем: у бота сохраняется его seed-владелец
-        updMinistry.run(m.name, m.isBot ? 1 : 0, m.enabled ? 1 : 0, m.id);
         const ministry = getMinistry(db, m.id);
+        // Обновляем стартовое состояние: репутация/влияние/видимость, метрики
+        // (мерджим в существующие ключи), сильные и слабые стороны (задаются
+        // ведущим целиком). summary оставляем как есть.
+        const state = ministry
+          ? {
+              ...ministry.state,
+              reputation: m.reputation,
+              influence: m.influence,
+              visibility: m.visibility,
+              metrics: { ...ministry.state.metrics, ...m.metrics },
+              strengths: m.strengths,
+              problems: m.problems,
+            }
+          : null;
+        // player_id НЕ трогаем: у бота сохраняется его seed-владелец
+        updMinistry.run(
+          m.name,
+          m.description,
+          m.isBot ? 1 : 0,
+          m.enabled ? 1 : 0,
+          state ? JSON.stringify(state) : "{}",
+          m.id,
+        );
         // Имя/PIN живого игрока обновляем, только если он задан (у выключенных
         // и бот-министерств поля на клиенте скрыты — PIN может прийти пустым).
         if (ministry?.playerId && m.playerName && m.pin) {
@@ -202,6 +390,8 @@ export function createAdminRouter(
       db.prepare(
         "INSERT OR IGNORE INTO rounds (round_number, status) VALUES (1, 'collecting')",
       ).run();
+      // Запускаем таймер хода: дедлайн раунда 1 = now + время на ход.
+      openRoundDeadline(db, 1);
     });
     tx();
     res.json({ ok: true, gameStatus: "in_progress", round: 1 });
@@ -293,6 +483,12 @@ export function createAdminRouter(
       roundNumber: currentRound,
       roundStatus: roundStatus ?? "setup",
       gameStatus,
+      // Дедлайн показываем только в фазе сбора ходов (collecting/ready).
+      deadlineAt:
+        gameStatus === "in_progress" &&
+        (roundStatus === "collecting" || roundStatus === "ready")
+          ? getRoundDeadline(db, currentRound)
+          : null,
       submissions,
     };
     res.json(view);
@@ -331,6 +527,51 @@ export function createAdminRouter(
       error: r.error,
     }));
     res.json({ logs });
+  });
+
+  // --- Промпты игрового мастера (просмотр/редактирование) ---
+  // Список всех промптов с текущим текстом (кастом или файл-дефолт).
+  router.get("/prompts", (_req, res) => {
+    const prompts: PromptView[] = PROMPT_NAMES.map((name) => ({
+      name,
+      content: getPromptContent(db, name),
+      isCustom: getPromptOverride(db, name) !== null,
+    }));
+    res.json({ prompts });
+  });
+
+  // Сохранить кастомную версию промпта.
+  router.put("/prompts/:name", (req, res) => {
+    const name = String(req.params.name);
+    if (!isKnownPrompt(name)) {
+      res.status(404).json({ error: "Неизвестный промпт" });
+      return;
+    }
+    const content =
+      typeof req.body?.content === "string" ? req.body.content : "";
+    if (content.trim().length === 0) {
+      res.status(400).json({ error: "Промпт не может быть пустым" });
+      return;
+    }
+    setPromptOverride(db, name, content);
+    const view: PromptView = { name, content, isCustom: true };
+    res.json(view);
+  });
+
+  // Сбросить промпт к файлу-дефолту (убрать кастом).
+  router.post("/prompts/:name/reset", (req, res) => {
+    const name = String(req.params.name);
+    if (!isKnownPrompt(name)) {
+      res.status(404).json({ error: "Неизвестный промпт" });
+      return;
+    }
+    resetPromptOverride(db, name);
+    const view: PromptView = {
+      name,
+      content: getPromptDefault(name),
+      isCustom: false,
+    };
+    res.json(view);
   });
 
   return router;

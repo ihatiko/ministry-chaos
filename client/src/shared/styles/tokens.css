@@ -80,6 +80,12 @@ body,
   height: 100%;
 }
 
+/* Тёмный базовый фон на html — чтобы rubber-band overscroll сверху/снизу
+   не показывал белую подложку (у body свой фон, но он не тянется в зону оверскролла). */
+html {
+  background: var(--desk);
+}
+
 body {
   /* стол: диагональная штриховка 45° */
   background:
@@ -89,6 +95,8 @@ body {
       var(--desk) 22px 44px
     );
   background-attachment: fixed;
+  /* мобильный overscroll не тянет за собой белый фон */
+  overscroll-behavior: none;
   color: var(--paper);
   font-family: var(--mono);
   line-height: 1.55;

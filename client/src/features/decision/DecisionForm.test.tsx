@@ -52,12 +52,38 @@ describe("DecisionForm", () => {
     expect(within(group).getAllByRole("button")).toHaveLength(9);
   });
 
+  it("на новый раунд подставляет проблему министерства в «Главную проблему»", async () => {
+    apiMock.mockResolvedValueOnce({ decision: null, editable: true });
+    render(
+      <DecisionForm
+        gameStatus="in_progress"
+        roundStatus="collecting"
+        defaultMainProblem="Госуслуги часто ломаются."
+      />,
+    );
+    const field = (await screen.findByLabelText(/Главная проблема месяца/)) as HTMLTextAreaElement;
+    expect(field.value).toBe("Госуслуги часто ломаются.");
+  });
+
+  it("если решение уже сохранено — показывает его, а не проблему по умолчанию", async () => {
+    apiMock.mockResolvedValueOnce({ decision: SAVED, editable: true });
+    render(
+      <DecisionForm
+        gameStatus="in_progress"
+        roundStatus="collecting"
+        defaultMainProblem="Госуслуги часто ломаются."
+      />,
+    );
+    const field = (await screen.findByLabelText(/Главная проблема месяца/)) as HTMLTextAreaElement;
+    expect(field.value).toBe(SAVED.mainProblem);
+  });
+
   it("пустая отправка блокируется валидацией, PUT не вызывается", async () => {
     const user = userEvent.setup();
     renderEditable();
     await screen.findByText("Главная проблема месяца");
 
-    await user.click(screen.getByRole("button", { name: "Завизировать ход" }));
+    await user.click(screen.getByRole("button", { name: "Отправить решение" }));
 
     expect(await screen.findAllByText("Поле обязательно")).not.toHaveLength(0);
     expect(screen.getByText("Выберите стиль исполнения")).toBeInTheDocument();
@@ -98,7 +124,7 @@ describe("DecisionForm", () => {
     );
 
     apiMock.mockResolvedValueOnce({ decision: SAVED });
-    await user.click(screen.getByRole("button", { name: "Завизировать ход" }));
+    await user.click(screen.getByRole("button", { name: "Отправить решение" }));
 
     await waitFor(() => {
       expect(apiMock).toHaveBeenCalledWith(
@@ -106,7 +132,7 @@ describe("DecisionForm", () => {
         expect.objectContaining({ method: "PUT" }),
       );
     });
-    expect(await screen.findByText(/Черновик сохранён/)).toBeInTheDocument();
+    expect(await screen.findByText(/Решение отправлено/)).toBeInTheDocument();
 
     // тело PUT содержит выбранный стиль
     const putCall = apiMock.mock.calls.find((c) => c[1]?.method === "PUT")!;
@@ -121,7 +147,7 @@ describe("DecisionForm", () => {
 
     await screen.findByText("Игра ещё не началась");
     expect(screen.getByLabelText(/Главная проблема месяца/)).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Завизировать ход" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Отправить решение" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "осторожно" })).toBeDisabled();
   });
 

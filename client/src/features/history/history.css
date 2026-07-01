@@ -5,22 +5,29 @@
 }
 
 .tl__item {
-  display: grid;
-  grid-template-columns: 104px 1fr;
-  gap: 14px;
-  padding: 14px 0;
   border-top: 1px dotted var(--line);
 }
 
 .tl__item:first-child {
   border-top: none;
-  padding-top: 2px;
 }
 
-.tl__rail {
+/* Заголовок месяца — кнопка-раскрытие на всю ширину. */
+.tl__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+}
+
+.tl__head:hover .tl__mo {
+  color: var(--stamp);
 }
 
 .tl__dot {
@@ -28,7 +35,6 @@
   height: 7px;
   background: var(--stamp);
   flex: none;
-  transform: translateY(-1px);
 }
 
 .tl__mo {
@@ -39,6 +45,26 @@
   text-transform: uppercase;
   color: var(--ink);
   white-space: nowrap;
+  transition: color 0.14s var(--ease);
+}
+
+/* Превью сводки, когда месяц свёрнут — одна строка с многоточием. */
+.tl__peek {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl__chev {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .tl__body {
@@ -46,6 +72,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
+  padding: 0 0 14px 15px;
 }
 
 .tl__summary {

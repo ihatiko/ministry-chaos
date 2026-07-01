@@ -1,8 +1,12 @@
+# Продакшен под ключ: Angie (angie-minimal) впереди, Node-бэкенд за ним.
+#   docker compose up --build   →   http://localhost:3000
 services:
-  app:
-    build: .
-    ports:
-      - "3000:3000"
+  # Node-бэкенд: API игрового мастера (Express + SQLite + LLM). Наружу не публикуется —
+  # доступен только Angie по внутренней сети compose как host `api`.
+  api:
+    build:
+      context: .
+      target: api
     environment:
       PORT: 3000
       DB_PATH: /app/data/game.db
@@ -15,3 +19,17 @@ services:
       - ./data:/app/data
       - ./prompts:/app/prompts
       - ./config:/app/config
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  # Angie: отдаёт собранный SPA и проксирует /api → api:3000. Единственный публичный порт.
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    restart: unless-stopped

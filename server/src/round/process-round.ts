@@ -28,6 +28,7 @@ import {
   getDecisionsForRound,
   upsertDecision,
 } from "../game/decision-repo.js";
+import { openRoundDeadline } from "../game/timer-repo.js";
 import { getHistory, type StoredRoundResult } from "../game/history-repo.js";
 import { getLeaderboard } from "../game/capital-repo.js";
 import { insertLlmLog } from "./llm-log.js";
@@ -127,7 +128,7 @@ async function generateBotDecision(
   ministry: Ministry,
   roundNumber: number,
 ): Promise<DecisionInput> {
-  const systemPrompt = loadPrompt("game-master.system.md");
+  const systemPrompt = loadPrompt("game-master.system.md", {}, db);
   const userPrompt = loadPrompt("bot-decision.user.md", {
     round_number: String(roundNumber),
     country_name: country.name,
@@ -143,7 +144,7 @@ async function generateBotDecision(
     ministry_problems: renderProblems(ministry.state.problems),
     ministry_summary: ministry.state.summary,
     styles: EXECUTION_STYLES.join(", "),
-  });
+  }, db);
   const messages: LlmMessage[] = [
     { role: "system", content: systemPrompt },
     { role: "user", content: userPrompt },
@@ -300,15 +301,17 @@ function applyRoundResult(
       JSON.stringify(ratingSnapshot),
     );
 
-    // Раунд обработан; если не 12-й — создаём следующий и сдвигаем current_round
+    // Раунд обработан; если не последний — создаём следующий и сдвигаем current_round
     db.prepare("UPDATE rounds SET status = 'processed' WHERE round_number = ?").run(
       roundNumber,
     );
-    if (roundNumber < 12) {
+    if (roundNumber < getGame(db).totalRounds) {
       db.prepare(
         "INSERT OR IGNORE INTO rounds (round_number, status) VALUES (?, 'collecting')",
       ).run(roundNumber + 1);
       db.prepare("UPDATE game SET current_round = ? WHERE id = 1").run(roundNumber + 1);
+      // Перезапускаем таймер хода на следующий раунд.
+      openRoundDeadline(db, roundNumber + 1);
     }
     return ratingSnapshot;
   });
@@ -394,10 +397,11 @@ export async function processRound(
     const pending = history.flatMap((h) => h.hiddenConsequences);
     const pendingText = pending.length ? pending.map((c) => `- ${c}`).join("\n") : "Нет.";
 
-    const systemPrompt = loadPrompt("game-master.system.md");
-    const responseFormat = loadPrompt("round-result.schema.md");
+    const systemPrompt = loadPrompt("game-master.system.md", {}, db);
+    const responseFormat = loadPrompt("round-result.schema.md", {}, db);
     const userPrompt = loadPrompt("process-round.user.md", {
       round_number: String(currentRound),
+      seriousness: String(game.seriousness),
       country_name: country.name,
       country_status: country.status,
       country_summary: country.summary,
@@ -408,7 +412,7 @@ export async function processRound(
       history: compactHistory,
       pending_consequences: pendingText,
       response_format: responseFormat,
-    });
+    }, db);
     const messages: LlmMessage[] = [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -468,8 +472,13 @@ export async function processRound(
     const ratingSnapshot = applyRoundResult(db, currentRound, result);
     return { roundNumber: currentRound, ...result, ratingSnapshot };
   } catch (e) {
-    // Применение шло в транзакции и откатилось само; возвращаем раунд в 'ready'.
-    db.prepare("UPDATE rounds SET status = 'ready' WHERE round_number = ?").run(currentRound);
+    // Применение шло в транзакции и откатилось само; возвращаем раунд в ИСХОДНЫЙ
+    // статус до замка (collecting/ready), а не всегда 'ready' — иначе неполностью
+    // собранный раунд ложно помечался бы готовым.
+    db.prepare("UPDATE rounds SET status = ? WHERE round_number = ?").run(
+      status,
+      currentRound,
+    );
     throw e;
   }
 }

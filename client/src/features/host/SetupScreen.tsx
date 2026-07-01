@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { AdminSetupInput, AdminSetupView } from "@moc/shared";
+import type {
+  AdminSetupInput,
+  AdminSetupView,
+  CountryMetrics,
+  Problem,
+} from "@moc/shared";
+import { COUNTRY_METRIC_KEYS } from "@moc/shared";
 import { api, ApiError } from "../../shared/api/client.js";
 import { Card } from "../../shared/ui/index.js";
+import { COUNTRY_METRIC_LABELS } from "../../shared/country-status.js";
+import { PromptsEditor } from "./PromptsEditor.js";
+import { randomFlavor, type FlavorMode } from "./ministry-flavor.js";
 
 // Клиентское дублирование серверного правила (server/src/routes/admin.ts).
 // Сервер — источник истины; здесь подсказываем заранее.
@@ -14,6 +23,18 @@ interface MinistryRow {
   enabled: boolean;
   playerName: string;
   pin: string;
+  description: string;
+  reputation: number;
+  influence: number;
+  visibility: number;
+  metrics: Record<string, number>;
+  strengths: string[];
+  problems: Problem[];
+}
+
+// Короткий уникальный id для новой стороны/проблемы (клиентский, сервер их нормализует).
+function freshId(prefix: string): string {
+  return prefix + "-" + Math.random().toString(36).slice(2, 8);
 }
 
 interface RowError {
@@ -23,17 +44,32 @@ interface RowError {
 
 interface Validation {
   country: boolean;
+  turn: boolean;
+  rounds: boolean;
   rows: Record<string, RowError>;
   messages: string[];
   valid: boolean;
 }
 
-function validate(countryName: string, rows: MinistryRow[]): Validation {
+function validate(
+  countryName: string,
+  turnMinutes: number,
+  totalRounds: number,
+  rows: MinistryRow[],
+): Validation {
   const rowErrors: Record<string, RowError> = {};
   const messages: string[] = [];
 
   const countryBad = countryName.trim().length === 0;
   if (countryBad) messages.push("Название страны не может быть пустым.");
+
+  const turnBad =
+    !Number.isFinite(turnMinutes) || turnMinutes < 1 || turnMinutes > 1440;
+  if (turnBad) messages.push("Время на ход: от 1 до 1440 минут.");
+
+  const roundsBad =
+    !Number.isFinite(totalRounds) || totalRounds < 1 || totalRounds > 36;
+  if (roundsBad) messages.push("Количество раундов: от 1 до 36.");
 
   // Уникальность PIN считаем по всем непустым PIN-ам (как на сервере): коллизии
   // не допускаем даже для выключенных министерств — чтобы при включении не было пересечений.
@@ -90,6 +126,8 @@ function validate(countryName: string, rows: MinistryRow[]): Validation {
 
   return {
     country: countryBad,
+    turn: turnBad,
+    rounds: roundsBad,
     rows: rowErrors,
     messages,
     valid: messages.length === 0,
@@ -105,6 +143,17 @@ interface SetupScreenProps {
 export function SetupScreen({ onStarted }: SetupScreenProps) {
   const [countryName, setCountryName] = useState("");
   const [countrySummary, setCountrySummary] = useState("");
+  const [turnMinutes, setTurnMinutes] = useState(15);
+  const [totalRounds, setTotalRounds] = useState(12);
+  const [seriousness, setSeriousness] = useState(60);
+  const [countryStatus, setCountryStatus] = useState("стабильность");
+  const [countryMetrics, setCountryMetrics] = useState<CountryMetrics>(
+    () => Object.fromEntries(COUNTRY_METRIC_KEYS.map((k) => [k, 50])) as CountryMetrics,
+  );
+  const [countryProblems, setCountryProblems] = useState<Problem[]>([]);
+  const [showPrompts, setShowPrompts] = useState(false);
+  // Режим случайной генерации сильных/слабых сторон министерств.
+  const [flavorMode, setFlavorMode] = useState<FlavorMode>("serious");
   const [rows, setRows] = useState<MinistryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -120,6 +169,12 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
       const view = await api<AdminSetupView>("/admin/setup");
       setCountryName(view.countryName);
       setCountrySummary(view.countrySummary);
+      setTurnMinutes(view.turnMinutes);
+      setTotalRounds(view.totalRounds);
+      setSeriousness(view.seriousness);
+      setCountryStatus(view.countryStatus);
+      setCountryMetrics(view.countryMetrics);
+      setCountryProblems(view.countryProblems);
       setRows(view.ministries.map((m) => ({ ...m })));
     } catch (err) {
       setLoadError(
@@ -135,8 +190,8 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
   }, [load]);
 
   const validation = useMemo(
-    () => validate(countryName, rows),
-    [countryName, rows],
+    () => validate(countryName, turnMinutes, totalRounds, rows),
+    [countryName, turnMinutes, totalRounds, rows],
   );
 
   const enabledCount = rows.filter((r) => r.enabled).length;
@@ -146,10 +201,126 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
     setSavedAt(null);
   }
 
+  function setMinistryMetric(id: string, key: string, value: number) {
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, metrics: { ...r.metrics, [key]: value } } : r,
+      ),
+    );
+    setSavedAt(null);
+  }
+
+  // --- Сильные стороны министерства (список строк) ---
+  function addStrength(id: string) {
+    patchRow(id, {
+      strengths: [...(rows.find((r) => r.id === id)?.strengths ?? []), ""],
+    });
+  }
+  function setStrength(id: string, index: number, text: string) {
+    const cur = rows.find((r) => r.id === id)?.strengths ?? [];
+    patchRow(id, { strengths: cur.map((s, i) => (i === index ? text : s)) });
+  }
+  function removeStrength(id: string, index: number) {
+    const cur = rows.find((r) => r.id === id)?.strengths ?? [];
+    patchRow(id, { strengths: cur.filter((_, i) => i !== index) });
+  }
+
+  // --- Слабые стороны/проблемы министерства (список {id, text}) ---
+  function addMinProblem(id: string) {
+    const cur = rows.find((r) => r.id === id)?.problems ?? [];
+    patchRow(id, { problems: [...cur, { id: freshId(id), text: "" }] });
+  }
+  function setMinProblemText(id: string, pid: string, text: string) {
+    const cur = rows.find((r) => r.id === id)?.problems ?? [];
+    patchRow(id, {
+      problems: cur.map((p) => (p.id === pid ? { ...p, text } : p)),
+    });
+  }
+  function removeMinProblem(id: string, pid: string) {
+    const cur = rows.find((r) => r.id === id)?.problems ?? [];
+    patchRow(id, { problems: cur.filter((p) => p.id !== pid) });
+  }
+
+  // Случайно заполнить стороны из выбранного пула (перезаписывает текущие).
+  function generateFlavor(id: string) {
+    const f = randomFlavor(flavorMode);
+    patchRow(id, {
+      strengths: f.strengths,
+      problems: f.weaknesses.map((text) => ({ id: freshId(id), text })),
+    });
+  }
+
+  // Сгенерировать стороны сразу всем включённым министерствам.
+  function generateAll() {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (!r.enabled) return r;
+        const f = randomFlavor(flavorMode);
+        return {
+          ...r,
+          strengths: f.strengths,
+          problems: f.weaknesses.map((text) => ({ id: freshId(r.id), text })),
+        };
+      }),
+    );
+    setSavedAt(null);
+  }
+
+  function setCountryMetric(key: string, value: number) {
+    setCountryMetrics((prev) => ({ ...prev, [key]: value }));
+    setSavedAt(null);
+  }
+
+  function addProblem() {
+    setCountryProblems((prev) => [
+      ...prev,
+      { id: "new-" + Math.random().toString(36).slice(2, 8), text: "" },
+    ]);
+    setSavedAt(null);
+  }
+
+  function setProblemText(id: string, text: string) {
+    setCountryProblems((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, text } : p)),
+    );
+    setSavedAt(null);
+  }
+
+  function removeProblem(id: string) {
+    setCountryProblems((prev) => prev.filter((p) => p.id !== id));
+    setSavedAt(null);
+  }
+
+  // Развёрнутые «детали» министерства (id → открыт).
+  const [openDetails, setOpenDetails] = useState<Set<string>>(new Set());
+  function toggleDetails(id: string) {
+    setOpenDetails((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // Целое 0..100 из инпута.
+  function clampMetric(raw: string): number {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, n));
+  }
+
   function buildInput(): AdminSetupInput {
     return {
       countryName: countryName.trim(),
       countrySummary,
+      countryStatus: countryStatus.trim() || "стабильность",
+      countryMetrics,
+      countryProblems: countryProblems
+        .map((p) => ({ ...p, text: p.text.trim() }))
+        .filter((p) => p.text.length > 0),
+      turnMinutes,
+      totalRounds,
+      seriousness,
       ministries: rows.map((r) => ({
         id: r.id,
         isBot: r.isBot,
@@ -157,14 +328,22 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
         name: r.name.trim(),
         playerName: r.playerName.trim(),
         pin: r.pin.trim(),
+        description: r.description,
+        reputation: r.reputation,
+        influence: r.influence,
+        visibility: r.visibility,
+        metrics: r.metrics,
+        strengths: r.strengths.map((s) => s.trim()).filter((s) => s.length > 0),
+        problems: r.problems
+          .map((p) => ({ ...p, text: p.text.trim() }))
+          .filter((p) => p.text.length > 0),
       })),
     };
   }
 
-  async function handleSave() {
-    setServerFields([]);
-    if (!validation.valid) return;
-    setSaving(true);
+  // Единая точка записи настройки на сервер. Возвращает true при успехе,
+  // false — если сервер отклонил (валидация/конфликт). Ошибки кладёт в serverFields.
+  async function persistSetup(): Promise<boolean> {
     try {
       const view = await api<AdminSetupView>("/admin/setup", {
         method: "PUT",
@@ -172,8 +351,15 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
       });
       setCountryName(view.countryName);
       setCountrySummary(view.countrySummary);
+      setTurnMinutes(view.turnMinutes);
+      setTotalRounds(view.totalRounds);
+      setSeriousness(view.seriousness);
+      setCountryStatus(view.countryStatus);
+      setCountryMetrics(view.countryMetrics);
+      setCountryProblems(view.countryProblems);
       setRows(view.ministries.map((m) => ({ ...m })));
       setSavedAt(Date.now());
+      return true;
     } catch (err) {
       // Сервер — источник истины: показываем его список fields из 400, иначе — текст ошибки.
       if (err instanceof ApiError && err.fields.length > 0) {
@@ -183,15 +369,34 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
           err instanceof ApiError ? err.message : "Не удалось сохранить настройку.",
         ]);
       }
+      return false;
+    }
+  }
+
+  async function handleSave() {
+    setServerFields([]);
+    if (!validation.valid) return;
+    setSaving(true);
+    try {
+      await persistSetup();
     } finally {
       setSaving(false);
     }
   }
 
   async function handleStart() {
+    if (!validation.valid) return;
     setStarting(true);
     setServerFields([]);
     try {
+      // WYSIWYG: сначала фиксируем текущий состав кабинета (в т.ч. включённые/
+      // выключенные министерства), иначе игра стартует с последней сохранённой
+      // конфигурации, а не с той, что видит ведущий на экране.
+      const saved = await persistSetup();
+      if (!saved) {
+        setStarting(false);
+        return;
+      }
       await api("/admin/start", { method: "POST" });
       await onStarted();
     } catch (err) {
@@ -220,8 +425,18 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
 
   return (
     <div className="host__wrap">
+      {showPrompts && <PromptsEditor onClose={() => setShowPrompts(false)} />}
       <div className="host__intro">
-        <h1>Настройка игры</h1>
+        <div className="host__intro-top">
+          <h1>Настройка игры</h1>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => setShowPrompts(true)}
+          >
+            Промпты игрового мастера
+          </button>
+        </div>
         <p>
           Задайте страну и состав кабинета: включите нужные министерства в партию
           (минимум 2, из них хотя бы одно живое) и для каждого выберите живого
@@ -245,6 +460,86 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
                 placeholder="Например, Вымышляндия"
               />
             </div>
+            <div className="setup__field setup__field--turn">
+              <label htmlFor="setup-turn">Время на ход, мин</label>
+              <input
+                id="setup-turn"
+                type="number"
+                min={1}
+                max={1440}
+                className={validation.turn ? "is-bad" : undefined}
+                value={turnMinutes}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  setTurnMinutes(Number.isFinite(n) ? n : 0);
+                  setSavedAt(null);
+                }}
+              />
+              <span className="setup__hint-inline">
+                По истечении раунд обрабатывается автоматически: кто не сдал —
+                «прогулял» (технический ход).
+              </span>
+            </div>
+            <div className="setup__field setup__field--turn">
+              <label htmlFor="setup-rounds">Раундов (месяцев)</label>
+              <input
+                id="setup-rounds"
+                type="number"
+                min={1}
+                max={36}
+                className={validation.rounds ? "is-bad" : undefined}
+                value={totalRounds}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  setTotalRounds(Number.isFinite(n) ? n : 0);
+                  setSavedAt(null);
+                }}
+              />
+              <span className="setup__hint-inline">
+                Сколько месяцев длится партия. По умолчанию 12.
+              </span>
+            </div>
+            <div className="setup__field">
+              <label htmlFor="setup-serious">
+                Серьёзность: {seriousness}/100
+              </label>
+              <input
+                id="setup-serious"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={seriousness}
+                className="setup__range"
+                onChange={(e) => {
+                  setSeriousness(Math.round(Number(e.target.value)));
+                  setSavedAt(null);
+                }}
+              />
+              <span className="setup__hint-inline">
+                {seriousness <= 20
+                  ? "Гротеск и хаос: жди нашествия котиков и абсурдных ЧП."
+                  : seriousness >= 80
+                    ? "Строгий деловой реализм — без шуток."
+                    : "Реализм с долей юмора. Чем ниже — тем абсурднее события."}
+              </span>
+            </div>
+            <div className="setup__field setup__field--turn">
+              <label htmlFor="setup-status">Стартовый статус</label>
+              <input
+                id="setup-status"
+                value={countryStatus}
+                onChange={(e) => {
+                  setCountryStatus(e.target.value);
+                  setSavedAt(null);
+                }}
+                placeholder="напряжение / стабильность / кризис…"
+                style={{ maxWidth: "220px" }}
+              />
+              <span className="setup__hint-inline">
+                Нарративное настроение страны на старте (влияет на палитру города).
+              </span>
+            </div>
             <div className="setup__field">
               <label htmlFor="setup-summary">Стартовая сводка</label>
               <textarea
@@ -258,12 +553,98 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
               />
             </div>
           </div>
+
+          <div className="setup__subhead">Стартовые показатели страны (0–100)</div>
+          <div className="setup__metrics">
+            {COUNTRY_METRIC_KEYS.map((k) => (
+              <label className="setup__metric" key={k}>
+                <span>{COUNTRY_METRIC_LABELS[k]}</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={countryMetrics[k]}
+                  onChange={(e) => setCountryMetric(k, clampMetric(e.target.value))}
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="setup__subhead">Стартовые проблемы страны</div>
+          <div className="setup__problems">
+            {countryProblems.length === 0 && (
+              <p className="setup__hint-inline">Проблем нет.</p>
+            )}
+            {countryProblems.map((p) => (
+              <div className="setup__problem" key={p.id}>
+                <input
+                  value={p.text}
+                  onChange={(e) => setProblemText(p.id, e.target.value)}
+                  placeholder="Формулировка проблемы…"
+                />
+                <button
+                  type="button"
+                  className="setup__prob-del"
+                  onClick={() => removeProblem(p.id)}
+                  aria-label="Удалить проблему"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button type="button" className="btn btn--ghost" onClick={addProblem}>
+              + Добавить проблему
+            </button>
+          </div>
         </Card>
 
         <Card
           title="Кабинет министров"
           sub={`${enabledCount} из ${rows.length} в игре`}
         >
+          <div className="setup__flavor">
+            <span className="setup__flavor-lab">Генерация сторон:</span>
+            <div
+              className="toggle"
+              role="group"
+              aria-label="Режим генерации сторон"
+            >
+              <button
+                type="button"
+                className={
+                  "toggle__opt" +
+                  (flavorMode === "serious" ? " toggle__opt--on" : "")
+                }
+                aria-pressed={flavorMode === "serious"}
+                onClick={() => setFlavorMode("serious")}
+              >
+                Серьёзный
+              </button>
+              <button
+                type="button"
+                className={
+                  "toggle__opt" +
+                  (flavorMode === "cats" ? " toggle__opt--on" : "")
+                }
+                aria-pressed={flavorMode === "cats"}
+                onClick={() => setFlavorMode("cats")}
+              >
+                🐱 Котики
+              </button>
+            </div>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={generateAll}
+            >
+              🎲 Сгенерировать всем включённым
+            </button>
+            <span className="setup__hint-inline">
+              {flavorMode === "cats"
+                ? "Абсурдный набор: коты в серверной, принтер требует жертв."
+                : "Правдоподобная бюрократия: кадры, финансирование, регламенты."}
+            </span>
+          </div>
           <div className="setup__rows">
             {rows.map((r, i) => {
               const err = validation.rows[r.id] ?? {};
@@ -364,6 +745,196 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
                           />
                         </>
                       )}
+                      <button
+                        type="button"
+                        className="setup__more"
+                        aria-expanded={openDetails.has(r.id)}
+                        onClick={() => toggleDetails(r.id)}
+                      >
+                        {openDetails.has(r.id)
+                          ? "Свернуть настройки ▾"
+                          : "Настройки ▸"}
+                      </button>
+                      {openDetails.has(r.id) && (
+                        <div className="setup__details">
+                          <div className="setup__field">
+                            <label>Описание ведомства</label>
+                            <textarea
+                              value={r.description}
+                              onChange={(e) =>
+                                patchRow(r.id, { description: e.target.value })
+                              }
+                              placeholder="Профиль министерства для игрового мастера…"
+                            />
+                          </div>
+                          <div className="setup__triple">
+                            <label className="setup__metric">
+                              <span>Репутация</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={r.reputation}
+                                onChange={(e) =>
+                                  patchRow(r.id, {
+                                    reputation: clampMetric(e.target.value),
+                                  })
+                                }
+                              />
+                            </label>
+                            <label className="setup__metric">
+                              <span>Влияние</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={r.influence}
+                                onChange={(e) =>
+                                  patchRow(r.id, {
+                                    influence: clampMetric(e.target.value),
+                                  })
+                                }
+                              />
+                            </label>
+                            <label className="setup__metric">
+                              <span>Видимость</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={r.visibility}
+                                onChange={(e) =>
+                                  patchRow(r.id, {
+                                    visibility: clampMetric(e.target.value),
+                                  })
+                                }
+                              />
+                            </label>
+                          </div>
+                          {Object.keys(r.metrics).length > 0 && (
+                            <>
+                              <div className="setup__subhead">
+                                Стартовые метрики (0–100)
+                              </div>
+                              <div className="setup__metrics">
+                                {Object.entries(r.metrics).map(([k, v]) => (
+                                  <label className="setup__metric" key={k}>
+                                    <span>{k}</span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      value={v}
+                                      onChange={(e) =>
+                                        setMinistryMetric(
+                                          r.id,
+                                          k,
+                                          clampMetric(e.target.value),
+                                        )
+                                      }
+                                    />
+                                  </label>
+                                ))}
+                              </div>
+                            </>
+                          )}
+
+                          <div className="setup__sides">
+                            <div className="setup__side">
+                              <div className="setup__subhead setup__subhead--flush">
+                                Сильные стороны
+                              </div>
+                              <div className="setup__problems">
+                                {r.strengths.length === 0 && (
+                                  <p className="setup__hint-inline">
+                                    Не заданы.
+                                  </p>
+                                )}
+                                {r.strengths.map((s, si) => (
+                                  <div className="setup__problem" key={si}>
+                                    <input
+                                      value={s}
+                                      onChange={(e) =>
+                                        setStrength(r.id, si, e.target.value)
+                                      }
+                                      placeholder="Например, опытная команда"
+                                    />
+                                    <button
+                                      type="button"
+                                      className="setup__prob-del"
+                                      onClick={() => removeStrength(r.id, si)}
+                                      aria-label="Удалить сильную сторону"
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                                <button
+                                  type="button"
+                                  className="btn btn--ghost"
+                                  onClick={() => addStrength(r.id)}
+                                >
+                                  + Сильная сторона
+                                </button>
+                              </div>
+                            </div>
+                            <div className="setup__side">
+                              <div className="setup__subhead setup__subhead--flush">
+                                Слабые стороны
+                              </div>
+                              <div className="setup__problems">
+                                {r.problems.length === 0 && (
+                                  <p className="setup__hint-inline">
+                                    Не заданы.
+                                  </p>
+                                )}
+                                {r.problems.map((p) => (
+                                  <div className="setup__problem" key={p.id}>
+                                    <input
+                                      value={p.text}
+                                      onChange={(e) =>
+                                        setMinProblemText(
+                                          r.id,
+                                          p.id,
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder="Например, госуслуги часто ломаются"
+                                    />
+                                    <button
+                                      type="button"
+                                      className="setup__prob-del"
+                                      onClick={() =>
+                                        removeMinProblem(r.id, p.id)
+                                      }
+                                      aria-label="Удалить слабую сторону"
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                                <button
+                                  type="button"
+                                  className="btn btn--ghost"
+                                  onClick={() => addMinProblem(r.id)}
+                                >
+                                  + Слабая сторона
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="setup__gen-row">
+                            <button
+                              type="button"
+                              className="btn btn--ghost"
+                              onClick={() => generateFlavor(r.id)}
+                            >
+                              🎲 Сгенерировать стороны (
+                              {flavorMode === "cats" ? "котики" : "серьёзно"})
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -412,8 +983,8 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
           </button>
         </div>
         <p className="host__hint">
-          «Начать игру» зафиксирует состав и откроет первый месяц. Сохраните
-          изменения перед стартом.
+          «Начать игру» сохранит текущий состав кабинета и откроет первый месяц.
+          Менять список министерств можно только до старта партии.
         </p>
       </div>
     </div>

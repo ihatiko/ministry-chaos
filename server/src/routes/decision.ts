@@ -4,9 +4,11 @@ import { EXECUTION_STYLES } from "@moc/shared";
 import type { DecisionInput, ExecutionStyle } from "@moc/shared";
 import type { AppConfig } from "../config.js";
 import { requireAuth } from "../auth/middleware.js";
-import { getGame, getRoundStatus } from "../game/game-repo.js";
+import type { LastRoundDecisionsDTO } from "@moc/shared";
+import { getGame, getMinistries, getRoundStatus } from "../game/game-repo.js";
 import {
   getDecision,
+  getDecisionsForRound,
   recomputeRoundReadiness,
   upsertDecision,
 } from "../game/decision-repo.js";
@@ -81,7 +83,11 @@ export function createDecisionRouter(
     const { gameStatus, currentRound } = getGame(db);
     const roundStatus =
       gameStatus === "setup" ? "setup" : getRoundStatus(db, currentRound);
-    const editable = gameStatus === "in_progress" && roundStatus !== "processed";
+    // Редактировать можно только во время сбора ходов — не во время обработки
+    // (LLM уже снял снимок решений) и не после.
+    const editable =
+      gameStatus === "in_progress" &&
+      (roundStatus === "collecting" || roundStatus === "ready");
 
     const ministryId = user.role === "minister" ? user.ministryId : null;
     const decision = ministryId
@@ -89,6 +95,35 @@ export function createDecisionRouter(
       : null;
 
     res.json({ decision, editable });
+  });
+
+  // Решения всех министерств за ПОСЛЕДНИЙ обработанный раунд (прозрачность между
+  // командами). Раскрываем только обработанные раунды — не текущий сбор ходов,
+  // чтобы нельзя было подсмотреть чужие ходы до обработки.
+  router.get("/decisions/last", auth, (_req, res) => {
+    const row = db
+      .prepare("SELECT MAX(round_number) n FROM rounds WHERE status = 'processed'")
+      .get() as { n: number | null };
+    const roundNumber = row?.n ?? null;
+    if (roundNumber === null) {
+      const empty: LastRoundDecisionsDTO = { roundNumber: null, entries: [] };
+      res.json(empty);
+      return;
+    }
+    // ключ решения = ministryId (Decision.ministerId хранит ministryId)
+    const byMinistry = new Map(
+      getDecisionsForRound(db, roundNumber).map((d) => [d.ministerId, d]),
+    );
+    const dto: LastRoundDecisionsDTO = {
+      roundNumber,
+      entries: getMinistries(db).map((m) => ({
+        ministryId: m.id,
+        ministryName: m.name,
+        isBot: m.isBot,
+        decision: byMinistry.get(m.id) ?? null,
+      })),
+    };
+    res.json(dto);
   });
 
   // Подача/правка решения за текущий раунд
@@ -108,10 +143,17 @@ export function createDecisionRouter(
       res.status(409).json({ error: "Игра не идёт" });
       return;
     }
-    if (getRoundStatus(db, currentRound) === "processed") {
+    const rs = getRoundStatus(db, currentRound);
+    if (rs === "processed") {
       res
         .status(409)
         .json({ error: "Раунд уже обработан, решение менять нельзя" });
+      return;
+    }
+    // Во время обработки решения уже зафиксированы движком — не принимаем правки,
+    // иначе PUT вернул бы 200, но изменение не попало бы в этот раунд.
+    if (rs === "processing") {
+      res.status(409).json({ error: "Раунд обрабатывается — решение закрыто" });
       return;
     }
 

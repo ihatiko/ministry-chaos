@@ -54,7 +54,11 @@ function called(method: string, path: string): boolean {
 }
 
 function setupGame(): GameStateDTO {
-  return { ...makeGameState(), gameStatus: "setup", round: { number: 0, status: "setup" } };
+  return {
+    ...makeGameState(),
+    gameStatus: "setup",
+    round: { number: 0, status: "setup", deadlineAt: null },
+  };
 }
 
 function renderHost() {
@@ -82,6 +86,26 @@ describe("HostPage — фаза setup", () => {
       "PUT /admin/setup": () => makeSetupView(),
       "POST /admin/start": () => ({ ok: true, gameStatus: "in_progress", round: 1 }),
     });
+  });
+
+  it("показывает расширенную настройку страны и раскрывает детали министерства", async () => {
+    const user = userEvent.setup();
+    renderHost();
+    await screen.findByText("Настройка игры");
+
+    // стартовые показатели страны и проблемы
+    expect(screen.getByText("Стартовые показатели страны (0–100)")).toBeInTheDocument();
+    expect(screen.getByText("Стартовые проблемы страны")).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue("Тестовая проблема страны"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Стартовый статус")).toHaveValue("напряжение");
+
+    // детали министерства скрыты, раскрываются по клику
+    expect(screen.queryByText("Описание ведомства")).not.toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Настройки ▸" })[0]);
+    expect(screen.getByText("Описание ведомства")).toBeInTheDocument();
+    expect(screen.getByText("Репутация")).toBeInTheDocument();
   });
 
   it("рендерит весь пул из 18 министерств, по умолчанию 8 включены", async () => {
@@ -193,6 +217,46 @@ describe("HostPage — фаза setup", () => {
     await user.click(screen.getByRole("button", { name: "Начать игру" }));
     await waitFor(() => expect(called("POST", "/admin/start")).toBe(true));
   });
+
+  it("«Начать игру» сначала сохраняет состав (PUT setup) — старт с тем, что на экране", async () => {
+    const user = userEvent.setup();
+    renderHost();
+    await screen.findByText("Настройка игры");
+
+    // Ведущий уводит одно министерство из партии, НО не жмёт «Сохранить».
+    await user.click(screen.getAllByRole("button", { name: "Не в игре" })[0]);
+    await user.click(screen.getByRole("button", { name: "Начать игру" }));
+
+    // Оба вызова должны случиться, причём PUT setup — раньше POST start.
+    await waitFor(() => expect(called("POST", "/admin/start")).toBe(true));
+    const seq = apiMock.mock.calls.map((c: unknown[]) => {
+      const [p, o] = c as [string, RequestInit?];
+      return `${(o?.method ?? "GET").toUpperCase()} ${p.split("?")[0]}`;
+    });
+    const putIdx = seq.indexOf("PUT /admin/setup");
+    const startIdx = seq.indexOf("POST /admin/start");
+    expect(putIdx).toBeGreaterThanOrEqual(0);
+    expect(startIdx).toBeGreaterThan(putIdx);
+  });
+
+  it("«Начать игру» не стартует, если сервер отклонил сохранение состава", async () => {
+    const user = userEvent.setup();
+    route({
+      "GET /game": () => setupGame(),
+      "GET /admin/setup": () => makeSetupView(),
+      "PUT /admin/setup": () => {
+        throw new ApiError(400, "Проверьте настройку", { fields: ["Дубль PIN"] });
+      },
+      "POST /admin/start": () => ({ ok: true, gameStatus: "in_progress", round: 1 }),
+    });
+    renderHost();
+    await screen.findByText("Настройка игры");
+
+    await user.click(screen.getByRole("button", { name: "Начать игру" }));
+    await screen.findByText("Дубль PIN");
+    // Старт не должен произойти при отклонённом сохранении.
+    expect(called("POST", "/admin/start")).toBe(false);
+  });
 });
 
 describe("HostPage — фаза in_progress (пульт)", () => {
@@ -211,10 +275,76 @@ describe("HostPage — фаза in_progress (пульт)", () => {
     renderHost();
     await screen.findByText("Управление раундом");
 
-    expect(await screen.findByText("2 из 8 сдали")).toBeInTheDocument();
-    const subs = screen.getAllByText("сдал");
-    expect(subs.length).toBe(2);
-    expect(screen.getAllByText("не сдал").length).toBe(6);
+    // Готовность — по живым (6), боты (2) выносятся отдельно и не считаются «провалом».
+    expect(
+      await screen.findByText("2/6 живых сдали · боты (2) — ход ГМ"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("сдал").length).toBe(2);
+    expect(screen.getAllByText("не сдал").length).toBe(4);
+    expect(screen.getAllByText("ход с ГМ").length).toBe(2);
+  });
+
+  it("по истечении таймера пульт сам обрабатывает раунд (автопроход)", async () => {
+    const past = new Date(Date.now() - 1000).toISOString();
+    route({
+      "GET /game": () => ({
+        ...makeGameState(),
+        round: { number: 3, status: "collecting", deadlineAt: past },
+      }),
+      "GET /admin/round": () => ({ ...makeRoundView(), deadlineAt: past }),
+      "GET /admin/logs": () => ({ logs: makeLogs() }),
+      "GET /history": () => [],
+      "POST /admin/process-round": () => ({
+        ok: true,
+        round: 4,
+        monthSummary: "Раунд обработан по таймеру.",
+      }),
+    });
+    renderHost();
+    await screen.findByText("Управление раундом");
+    // Ведущий ничего не нажимает — обработка стартует сама.
+    await waitFor(() =>
+      expect(called("POST", "/admin/process-round")).toBe(true),
+    );
+  });
+
+  it("до истечения таймера автообработки нет", async () => {
+    const future = new Date(Date.now() + 120_000).toISOString();
+    route({
+      "GET /game": () => ({
+        ...makeGameState(),
+        round: { number: 3, status: "collecting", deadlineAt: future },
+      }),
+      "GET /admin/round": () => ({ ...makeRoundView(), deadlineAt: future }),
+      "GET /admin/logs": () => ({ logs: makeLogs() }),
+      "GET /history": () => [],
+      "POST /admin/process-round": () => ({ ok: true, round: 4, monthSummary: "x" }),
+    });
+    renderHost();
+    // Ждём загрузки ходов (стабильный текст), затем убеждаемся: автообработки нет.
+    await screen.findByText("2/6 живых сдали · боты (2) — ход ГМ");
+    expect(called("POST", "/admin/process-round")).toBe(false);
+  });
+
+  it("во время обработки (status=processing) кнопка заблокирована и виден оверлей", async () => {
+    route({
+      "GET /game": () => ({
+        ...makeGameState(),
+        round: { number: 3, status: "processing", deadlineAt: null },
+      }),
+      "GET /admin/round": () => ({ ...makeRoundView(), roundStatus: "processing" }),
+      "GET /admin/logs": () => ({ logs: makeLogs() }),
+      "GET /history": () => [],
+      "POST /admin/process-round": () => ({ ok: true, round: 4, monthSummary: "x" }),
+    });
+    renderHost();
+    await screen.findByText("Управление раундом");
+    // Кнопка обработки заблокирована — повторный запуск (в т.ч. после F5) невозможен.
+    expect(
+      screen.getByRole("button", { name: "Обрабатываю…" }),
+    ).toBeDisabled();
+    // Виден оверлей подведения итогов.
+    expect(screen.getByText("Подведение итогов")).toBeInTheDocument();
   });
 
   it("«Обработать раунд» вызывает POST; при 422 показывает сообщение и «Повторить»", async () => {
@@ -271,16 +401,28 @@ describe("HostPage — фаза in_progress (пульт)", () => {
     await waitFor(() => expect(called("POST", "/admin/reset")).toBe(true));
   });
 
-  it("логи модели рендерятся из GET logs по раскрытию панели", async () => {
+  it("логи модели рендерятся из GET logs по переключению на таб", async () => {
     const user = userEvent.setup();
     baseRoutes();
     renderHost();
     await screen.findByText("Управление раундом");
 
-    await user.click(screen.getByRole("button", { name: /Логи модели/ }));
+    await user.click(screen.getByRole("tab", { name: "Логи модели" }));
     await waitFor(() => expect(called("GET", "/admin/logs")).toBe(true));
     expect(await screen.findByText("process-round")).toBeInTheDocument();
     expect(screen.getByText("bot-decision")).toBeInTheDocument();
+  });
+
+  it("по умолчанию активен таб «История года», логи не грузятся", async () => {
+    baseRoutes();
+    renderHost();
+    await screen.findByText("Управление раундом");
+    // История видна сразу, GET /admin/logs не вызывается, пока не откроют таб
+    expect(screen.getByRole("tab", { name: "История года" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(called("GET", "/admin/logs")).toBe(false);
   });
 
   it("«Финализировать» скрыта, пока 12-й раунд не обработан", async () => {

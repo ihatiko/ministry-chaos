@@ -14,6 +14,7 @@ import {
   getMinistry,
   getRoundStatus,
 } from "../game/game-repo.js";
+import { getRoundDeadline } from "../game/timer-repo.js";
 import { getLeaderboard } from "../game/capital-repo.js";
 import { getMinisterHistory } from "../game/history-repo.js";
 
@@ -36,7 +37,7 @@ export function createGameRouter(db: Database.Database, config: AppConfig): Rout
 
   // Состояние игры для текущего пользователя
   router.get("/game", auth, (req, res) => {
-    const { country, gameStatus, currentRound } = getGame(db);
+    const { country, gameStatus, currentRound, totalRounds } = getGame(db);
     const roundStatus =
       gameStatus === "setup" ? "setup" : getRoundStatus(db, currentRound) ?? "setup";
 
@@ -53,12 +54,23 @@ export function createGameRouter(db: Database.Database, config: AppConfig): Rout
 
     const dto: GameStateDTO = {
       country,
-      round: { number: currentRound, status: roundStatus },
+      round: {
+        number: currentRound,
+        status: roundStatus,
+        deadlineAt:
+          gameStatus === "in_progress" &&
+          (roundStatus === "collecting" || roundStatus === "ready")
+            ? getRoundDeadline(db, currentRound)
+            : null,
+      },
       gameStatus,
+      totalRounds,
       ministries,
       leaderboard,
       ownMinistry,
-      decisionEditable: gameStatus === "in_progress" && roundStatus !== "processed",
+      decisionEditable:
+        gameStatus === "in_progress" &&
+        (roundStatus === "collecting" || roundStatus === "ready"),
     };
     res.json(dto);
   });

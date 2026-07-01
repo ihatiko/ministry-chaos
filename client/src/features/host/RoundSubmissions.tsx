@@ -29,11 +29,20 @@ export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
     });
   }
 
-  const submitted = view?.submissions.filter((s) => s.submitted).length ?? 0;
-  const total = view?.submissions.length ?? 0;
+  // Готовность раунда считается по ЖИВЫМ министрам (§6.2): боты не сдают через UI,
+  // их ход генерирует игровой мастер при обработке. Поэтому в счётчике — живые,
+  // а боты выносятся отдельной пометкой, чтобы ведущий не думал, что они «застряли».
+  const subs = view?.submissions ?? [];
+  const liveTotal = subs.filter((s) => !s.isBot).length;
+  const liveSubmitted = subs.filter((s) => !s.isBot && s.submitted).length;
+  const botCount = subs.filter((s) => s.isBot).length;
+  const headSub = view
+    ? `${liveSubmitted}/${liveTotal} живых сдали` +
+      (botCount ? ` · боты (${botCount}) — ход ГМ` : "")
+    : "—";
 
   return (
-    <Card title="Ходы раунда" sub={view ? `${submitted} из ${total} сдали` : "—"}>
+    <Card title="Ходы раунда" sub={headSub}>
       {loading && !view ? (
         <p className="host__hint">Загружаем ходы…</p>
       ) : (
@@ -41,6 +50,18 @@ export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
           {view?.submissions.map((s) => {
             const expandable = s.decision !== null;
             const isOpen = open.has(s.ministryId);
+            // Бот, ещё не сходивший в этом раунде: не «провал», а «ход сгенерирует ГМ».
+            const botPending = s.isBot && !s.submitted;
+            const markClass = s.submitted
+              ? "subs__mark--yes"
+              : botPending
+                ? "subs__mark--bot"
+                : "subs__mark--no";
+            const statusText = s.submitted
+              ? "сдал"
+              : botPending
+                ? "ход с ГМ"
+                : "не сдал";
             return (
               <div className="subs__row" key={s.ministryId}>
                 <button
@@ -51,20 +72,24 @@ export function RoundSubmissions({ view, loading }: RoundSubmissionsProps) {
                   onClick={() => expandable && toggle(s.ministryId)}
                 >
                   <span
-                    className={
-                      "subs__mark " +
-                      (s.submitted ? "subs__mark--yes" : "subs__mark--no")
-                    }
+                    className={"subs__mark " + markClass}
                     aria-hidden="true"
                   >
-                    {s.submitted ? "✓" : "—"}
+                    {s.submitted ? "✓" : botPending ? "⚙" : "—"}
                   </span>
                   <span className="subs__name">
                     {s.ministryName}
                     {s.isBot && <span className="subs__tag"> бот</span>}
                   </span>
-                  <span className="subs__status">
-                    {s.submitted ? "сдал" : "не сдал"}
+                  <span
+                    className="subs__status"
+                    title={
+                      botPending
+                        ? "Ход бота сгенерирует игровой мастер при обработке раунда"
+                        : undefined
+                    }
+                  >
+                    {statusText}
                   </span>
                   {expandable && (
                     <span className="subs__chev">{isOpen ? "▾" : "▸"}</span>

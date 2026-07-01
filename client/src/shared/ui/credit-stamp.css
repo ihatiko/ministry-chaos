@@ -1,0 +1,47 @@
+.credit-stamp {
+  display: inline-block;
+  flex: none;
+  margin-left: 14px;
+  transform: rotate(-4deg);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  color: var(--paper-faint);
+  border: 1px solid #4a4132;
+  border-radius: 3px;
+  padding: 3px 8px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.credit-stamp a {
+  color: var(--stamp);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.credit-stamp a:hover {
+  text-decoration: underline;
+}
+
+/* На узких экранах штамп в шапке прячем — она не резиновая. */
+@media (max-width: 1120px) {
+  .credit-stamp {
+    display: none;
+  }
+}
+
+/* На экране входа шапки нет — штамп ставим НАД формой входа, по центру, под углом. */
+.login__credit-corner {
+  display: flex;
+  justify-content: center;
+}
+.login__credit-corner .credit-stamp {
+  margin-left: 0;
+}
+@media (max-width: 1120px) {
+  .login__credit-corner .credit-stamp {
+    display: inline-block;
+  }
+}
