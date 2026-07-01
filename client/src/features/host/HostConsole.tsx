@@ -13,6 +13,8 @@ import { FinalReportPanel } from "../final/FinalReportPanel.js";
 import { RoundSubmissions } from "./RoundSubmissions.js";
 import { LogsPanel } from "./LogsPanel.js";
 import { ConfirmModal } from "./ConfirmModal.js";
+import { RoundTransition } from "../round-transition/RoundTransition.js";
+import { useRoundTransition } from "../round-transition/useRoundTransition.js";
 
 // Воксель-город грузится лениво (WebGL не нужен на первом кадре, не мешает тестам).
 const VoxelCity = lazy(() => import("../city/VoxelCity.js"));
@@ -40,6 +42,10 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
   const [finalizing, setFinalizing] = useState(false);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const { shownRound, dismiss } = useRoundTransition(
+    game.round.number,
+    game.gameStatus,
+  );
 
   const loadRound = useCallback(async () => {
     setRoundLoading(true);
@@ -140,6 +146,9 @@ export function HostConsole({ game, onReload }: HostConsoleProps) {
 
   return (
     <div className="host__wrap">
+      {shownRound !== null && (
+        <RoundTransition round={shownRound} onDone={dismiss} />
+      )}
       {game.gameStatus === "finalized" && <FinalReportPanel game={game} />}
 
       {/* HERO: воксель-город + наложение */}

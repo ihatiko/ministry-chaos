@@ -13,6 +13,8 @@ import { Card, Leaderboard, MetricBar, Pill, StatPill } from "../shared/ui/index
 import { DecisionForm } from "../features/decision/DecisionForm.js";
 import { HistoryTimeline } from "../features/history/HistoryTimeline.js";
 import { FinalReportPanel } from "../features/final/FinalReportPanel.js";
+import { RoundTransition } from "../features/round-transition/RoundTransition.js";
+import { useRoundTransition } from "../features/round-transition/useRoundTransition.js";
 import "./MinisterPage.css";
 
 // Воксель-город грузится лениво: WebGL не нужен на первом кадре и не мешает тестам.
@@ -81,6 +83,10 @@ export function MinisterPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ownCardRef = useRef<HTMLDivElement>(null);
+  const { shownRound, dismiss } = useRoundTransition(
+    game?.round.number ?? 0,
+    game?.gameStatus ?? "setup",
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -118,6 +124,9 @@ export function MinisterPage() {
 
   return (
     <div className="dash">
+      {shownRound !== null && (
+        <RoundTransition round={shownRound} onDone={dismiss} />
+      )}
       <header className="dash__bar">
         <div className="dash__wrap dash__bar-in">
           <span className="dash__word">

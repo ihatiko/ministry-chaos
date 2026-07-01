@@ -67,6 +67,8 @@ function renderHost() {
 
 beforeEach(() => {
   apiMock.mockReset();
+  // Подавляем заставку смены раунда в интерактивных тестах: ведущий уже «видел» раунд.
+  localStorage.setItem("moc_seen_round", "99");
 });
 afterEach(() => {
   vi.clearAllMocks();
