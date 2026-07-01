@@ -4,10 +4,10 @@ import type { FinalReport, LeaderboardEntry, MinistrySummary } from "@moc/shared
 import { FinalReportView } from "./FinalReportView.js";
 
 const ministries: MinistrySummary[] = [
-  { id: "economy", name: "Министерство экономики", isBot: false, reputation: 60, influence: 55, visibility: 50, problemsCount: 1 },
-  { id: "security", name: "Министерство безопасности", isBot: true, reputation: 40, influence: 45, visibility: 60, problemsCount: 2 },
-  { id: "ecology", name: "Министерство экологии и ресурсов", isBot: false, reputation: 38, influence: 41, visibility: 33, problemsCount: 3 },
-  { id: "infrastructure", name: "Министерство инфраструктуры", isBot: false, reputation: 52, influence: 49, visibility: 44, problemsCount: 0 },
+  { id: "economy", name: "Министерство экономики", isBot: false, enabled: true, reputation: 60, influence: 55, visibility: 50, problemsCount: 1 },
+  { id: "security", name: "Министерство безопасности", isBot: true, enabled: true, reputation: 40, influence: 45, visibility: 60, problemsCount: 2 },
+  { id: "ecology", name: "Министерство экологии и ресурсов", isBot: false, enabled: true, reputation: 38, influence: 41, visibility: 33, problemsCount: 3 },
+  { id: "infrastructure", name: "Министерство инфраструктуры", isBot: false, enabled: true, reputation: 52, influence: 49, visibility: 44, problemsCount: 0 },
 ];
 
 const leaderboard: LeaderboardEntry[] = [

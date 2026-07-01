@@ -11,6 +11,7 @@ interface MinistryRow {
   id: string;
   name: string;
   isBot: boolean;
+  enabled: boolean;
   playerName: string;
   pin: string;
 }
@@ -34,40 +35,57 @@ function validate(countryName: string, rows: MinistryRow[]): Validation {
   const countryBad = countryName.trim().length === 0;
   if (countryBad) messages.push("Название страны не может быть пустым.");
 
-  // Уникальность PIN считаем по всем 8 министерствам (как на сервере: у бота
-  // тоже есть пользователь с PIN, и он должен оставаться уникальным).
+  // Уникальность PIN считаем по всем непустым PIN-ам (как на сервере): коллизии
+  // не допускаем даже для выключенных министерств — чтобы при включении не было пересечений.
   const pinCounts = new Map<string, number>();
   for (const r of rows) {
     const pin = r.pin.trim();
     if (pin) pinCounts.set(pin, (pinCounts.get(pin) ?? 0) + 1);
   }
 
-  let liveCount = 0;
+  let enabledCount = 0;
+  let enabledLiveCount = 0;
   for (const r of rows) {
-    if (!r.isBot) liveCount += 1;
     const err: RowError = {};
     const name = r.name.trim();
     const pin = r.pin.trim();
     const label = name || r.id;
-    if (!name) {
-      err.name = true;
-      messages.push(`«${label}»: название обязательно.`);
+
+    if (r.enabled) {
+      enabledCount += 1;
+      if (!r.isBot) enabledLiveCount += 1;
+      if (!name) {
+        err.name = true;
+        messages.push(`«${label}»: название обязательно.`);
+      }
     }
-    if (!pin) {
-      err.pin = true;
-      messages.push(`«${label}»: PIN обязателен.`);
-    } else if (pin.length < PIN_MIN) {
-      err.pin = true;
-      messages.push(`«${label}»: PIN короче ${PIN_MIN} символов.`);
-    } else if ((pinCounts.get(pin) ?? 0) > 1) {
+
+    // Строгая проверка PIN — только для включённых живых министерств.
+    if (r.enabled && !r.isBot) {
+      if (!pin) {
+        err.pin = true;
+        messages.push(`«${label}»: PIN обязателен.`);
+      } else if (pin.length < PIN_MIN) {
+        err.pin = true;
+        messages.push(`«${label}»: PIN короче ${PIN_MIN} символов.`);
+      } else if ((pinCounts.get(pin) ?? 0) > 1) {
+        err.pin = true;
+        messages.push(`«${label}»: PIN «${pin}» не уникален.`);
+      }
+    } else if (pin && (pinCounts.get(pin) ?? 0) > 1) {
+      // выключенные/бот: PIN не обязателен, но коллизию подсветим
       err.pin = true;
       messages.push(`«${label}»: PIN «${pin}» не уникален.`);
     }
+
     if (err.name || err.pin) rowErrors[r.id] = err;
   }
 
-  if (liveCount < 1) {
-    messages.push("Нужен хотя бы один живой министр.");
+  if (enabledCount < 2) {
+    messages.push("В игре должно быть минимум 2 министерства.");
+  }
+  if (enabledLiveCount < 1) {
+    messages.push("Нужен хотя бы один живой министр среди включённых.");
   }
 
   return {
@@ -121,6 +139,8 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
     [countryName, rows],
   );
 
+  const enabledCount = rows.filter((r) => r.enabled).length;
+
   function patchRow(id: string, patch: Partial<MinistryRow>) {
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     setSavedAt(null);
@@ -133,6 +153,7 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
       ministries: rows.map((r) => ({
         id: r.id,
         isBot: r.isBot,
+        enabled: r.enabled,
         name: r.name.trim(),
         playerName: r.playerName.trim(),
         pin: r.pin.trim(),
@@ -202,9 +223,9 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
       <div className="host__intro">
         <h1>Настройка игры</h1>
         <p>
-          Задайте страну и состав кабинета: для каждого министерства выберите
-          живого игрока (имя и PIN) или бота. Эти поля можно менять только до
-          старта партии.
+          Задайте страну и состав кабинета: включите нужные министерства в партию
+          (минимум 2, из них хотя бы одно живое) и для каждого выберите живого
+          игрока (имя и PIN) или бота. Эти поля можно менять только до старта партии.
         </p>
       </div>
 
@@ -239,69 +260,110 @@ export function SetupScreen({ onStarted }: SetupScreenProps) {
           </div>
         </Card>
 
-        <Card title="Кабинет министров" sub={`${rows.length} министерств`}>
+        <Card
+          title="Кабинет министров"
+          sub={`${enabledCount} из ${rows.length} в игре`}
+        >
           <div className="setup__rows">
             {rows.map((r, i) => {
               const err = validation.rows[r.id] ?? {};
               return (
-                <div className="setup__row" key={r.id}>
+                <div
+                  className={"setup__row" + (r.enabled ? "" : " setup__row--off")}
+                  key={r.id}
+                >
                   <span className="setup__num">{String(i + 1).padStart(2, "0")}</span>
-                  <input
-                    aria-label={`Название министерства ${i + 1}`}
-                    className={err.name ? "is-bad" : undefined}
-                    value={r.name}
-                    onChange={(e) => patchRow(r.id, { name: e.target.value })}
-                    placeholder="Название министерства"
-                  />
                   <div
-                    className="toggle"
+                    className="toggle toggle--play"
                     role="group"
-                    aria-label={`Тип игрока для «${r.name || r.id}»`}
+                    aria-label={`Участие министерства «${r.name || r.id}»`}
                   >
                     <button
                       type="button"
                       className={
-                        "toggle__opt" + (!r.isBot ? " toggle__opt--on" : "")
+                        "toggle__opt" + (r.enabled ? " toggle__opt--on" : "")
                       }
-                      aria-pressed={!r.isBot}
-                      onClick={() => patchRow(r.id, { isBot: false })}
+                      aria-pressed={r.enabled}
+                      onClick={() => patchRow(r.id, { enabled: true })}
                     >
-                      Живой
+                      В игре
                     </button>
                     <button
                       type="button"
                       className={
-                        "toggle__opt toggle__opt--bot" +
-                        (r.isBot ? " toggle__opt--on" : "")
+                        "toggle__opt toggle__opt--off" +
+                        (!r.enabled ? " toggle__opt--on" : "")
                       }
-                      aria-pressed={r.isBot}
-                      onClick={() => patchRow(r.id, { isBot: true })}
+                      aria-pressed={!r.enabled}
+                      onClick={() => patchRow(r.id, { enabled: false })}
                     >
-                      Бот
+                      Не в игре
                     </button>
                   </div>
-                  {r.isBot ? (
-                    <span className="setup__botnote">
-                      Ходит за бота — ведёт игровой мастер.
+                  {!r.enabled ? (
+                    <span className="setup__offnote">
+                      {r.name || r.id} — не участвует в этой партии.
                     </span>
                   ) : (
                     <>
                       <input
-                        aria-label={`Имя игрока ${i + 1}`}
-                        value={r.playerName}
-                        onChange={(e) =>
-                          patchRow(r.id, { playerName: e.target.value })
-                        }
-                        placeholder="Имя игрока"
+                        aria-label={`Название министерства ${i + 1}`}
+                        className={err.name ? "is-bad" : undefined}
+                        value={r.name}
+                        onChange={(e) => patchRow(r.id, { name: e.target.value })}
+                        placeholder="Название министерства"
                       />
-                      <input
-                        aria-label={`PIN ${i + 1}`}
-                        className={"setup__pin" + (err.pin ? " is-bad" : "")}
-                        value={r.pin}
-                        onChange={(e) => patchRow(r.id, { pin: e.target.value })}
-                        placeholder="PIN"
-                        inputMode="numeric"
-                      />
+                      <div
+                        className="toggle"
+                        role="group"
+                        aria-label={`Тип игрока для «${r.name || r.id}»`}
+                      >
+                        <button
+                          type="button"
+                          className={
+                            "toggle__opt" + (!r.isBot ? " toggle__opt--on" : "")
+                          }
+                          aria-pressed={!r.isBot}
+                          onClick={() => patchRow(r.id, { isBot: false })}
+                        >
+                          Живой
+                        </button>
+                        <button
+                          type="button"
+                          className={
+                            "toggle__opt toggle__opt--bot" +
+                            (r.isBot ? " toggle__opt--on" : "")
+                          }
+                          aria-pressed={r.isBot}
+                          onClick={() => patchRow(r.id, { isBot: true })}
+                        >
+                          Бот
+                        </button>
+                      </div>
+                      {r.isBot ? (
+                        <span className="setup__botnote">
+                          Ходит за бота — ведёт игровой мастер.
+                        </span>
+                      ) : (
+                        <>
+                          <input
+                            aria-label={`Имя игрока ${i + 1}`}
+                            value={r.playerName}
+                            onChange={(e) =>
+                              patchRow(r.id, { playerName: e.target.value })
+                            }
+                            placeholder="Имя игрока"
+                          />
+                          <input
+                            aria-label={`PIN ${i + 1}`}
+                            className={"setup__pin" + (err.pin ? " is-bad" : "")}
+                            value={r.pin}
+                            onChange={(e) => patchRow(r.id, { pin: e.target.value })}
+                            placeholder="PIN"
+                            inputMode="numeric"
+                          />
+                        </>
+                      )}
                     </>
                   )}
                 </div>

@@ -208,6 +208,27 @@ describe("processRound — бот-ход", () => {
   });
 });
 
+describe("processRound — только enabled-министерства", () => {
+  it("выключенное министерство не попадает в промпт и не делает технический ход", async () => {
+    const db = makeTestDb();
+    // Выключаем health из партии; живым остаётся только digital
+    db.prepare("UPDATE ministries SET enabled = 0 WHERE id = 'health'").run();
+    startGame(db, 1, "ready");
+    submitDigital(db);
+
+    const provider = new MockProvider([
+      JSON.stringify({ monthSummary: "ок", rating: [] }),
+    ]);
+    await processRound(db, provider, TEST_CONFIG);
+
+    const finalPrompt = logsByType(db, "process-round")[0].final_prompt as string;
+    // digital участвует, health (выключен) — нет
+    expect(finalPrompt).toContain("Минцифры");
+    expect(finalPrompt).not.toContain("Минздрав");
+    expect(getRoundStatus(db, 1)).toBe("processed");
+  });
+});
+
 describe("processRound — защита от двойного запуска", () => {
   it("раунд в статусе processing → ошибка, без повторного применения", async () => {
     const db = makeTestDb();

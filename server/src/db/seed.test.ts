@@ -44,6 +44,23 @@ describe("seedDatabase", () => {
     expect(m.player_id).toBe("p-digital");
   });
 
+  it("enabled: по умолчанию 1, а enabled:false → 0", () => {
+    const seed: SeedData = {
+      ...SEED,
+      ministries: [
+        { id: "digital", name: "Минцифры", description: "опис", metrics: { x: 40 },
+          strengths: ["сила"], problems: [{ id: "d1", text: "p" }] },
+        { id: "finance", name: "Минфин", description: "опис", enabled: false, metrics: { y: 49 },
+          strengths: ["фонд"], problems: [{ id: "fi1", text: "p" }] },
+      ],
+    };
+    seedDatabase(db, seed);
+    const digital = db.prepare("SELECT enabled FROM ministries WHERE id='digital'").get() as any;
+    const finance = db.prepare("SELECT enabled FROM ministries WHERE id='finance'").get() as any;
+    expect(digital.enabled).toBe(1);
+    expect(finance.enabled).toBe(0);
+  });
+
   it("resetGame возвращает страну к сиду, но сохраняет логи", () => {
     seedDatabase(db, SEED);
     db.prepare("INSERT INTO llm_logs (created_at,type) VALUES ('t','process')").run();

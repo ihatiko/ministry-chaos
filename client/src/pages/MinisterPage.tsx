@@ -44,6 +44,18 @@ const METRIC_LABELS_RU: Record<string, string> = {
   heritage: "Наследие",
   output: "Производство",
   food_security: "Продбезопасность",
+  generation: "Генерация",
+  grid_reliability: "Надёжность сети",
+  mobility: "Мобильность",
+  road_safety: "Безопасность движения",
+  employment: "Занятость",
+  welfare: "Соцподдержка",
+  research: "Исследования",
+  innovation: "Инновации",
+  industrial_output: "Выпуск",
+  modernization: "Модернизация",
+  readiness: "Боеготовность",
+  morale: "Боевой дух",
 };
 
 function humanize(key: string): string {
@@ -215,7 +227,9 @@ export function MinisterPage() {
               ) : (
                 <Card title="Ваше министерство">
                   <p className="dash__empty">
-                    За вами не закреплено министерство.
+                    {user?.ministryId
+                      ? "Ваше министерство не участвует в этой партии."
+                      : "За вами не закреплено министерство."}
                   </p>
                 </Card>
               )}

@@ -97,6 +97,7 @@ export function upsertDecision(
 
 /**
  * §6.2: раунд готов к обработке, когда ВСЕ живые министры (is_bot=0) сдали решение.
+ * «Живые» считаются только среди enabled-министерств — выключенные в партии не участвуют.
  * Переводит текущий раунд collecting↔ready; не трогает processing/processed.
  * Боты не сдают через UI — их ходы генерируются при обработке, поэтому в расчёт не входят.
  */
@@ -110,7 +111,7 @@ export function recomputeRoundReadiness(
   if (!cur || cur.status === "processed" || cur.status === "processing") return;
 
   const live = db
-    .prepare("SELECT id FROM ministries WHERE is_bot = 0")
+    .prepare("SELECT id FROM ministries WHERE is_bot = 0 AND enabled = 1")
     .all() as { id: string }[];
   const submitted = new Set(
     (

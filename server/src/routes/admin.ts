@@ -10,6 +10,7 @@ import type { AppConfig } from "../config.js";
 import type { LlmProvider } from "../llm/provider.js";
 import { requireAuth, requireAdmin } from "../auth/middleware.js";
 import {
+  getAllMinistries,
   getGame,
   getMinistries,
   getMinistry,
@@ -23,14 +24,16 @@ import { resetGame } from "../seed.js";
 import { loadSeed } from "../seed-loader.js";
 
 // --- Сборка экрана настройки из БД ---
+// Ведущему отдаём ВЕСЬ пул министерств (включая выключенные) — он вкл/выкл их на сетапе.
 function buildSetupView(db: Database.Database): AdminSetupView {
   const game = getGame(db);
-  const ministries = getMinistries(db).map((m) => {
+  const ministries = getAllMinistries(db).map((m) => {
     const player = m.playerId ? getUserById(db, m.playerId) : null;
     return {
       id: m.id,
       name: m.name,
       isBot: m.isBot,
+      enabled: m.enabled,
       playerName: player?.name ?? "",
       pin: player?.pin ?? "",
     };
@@ -67,6 +70,9 @@ function validateSetup(db: Database.Database, body: unknown): {
   // PIN-ы должны быть уникальны среди ВСЕХ пользователей, включая админа.
   // Стартуем множество с PIN-ов пользователей, которых эта форма не трогает
   // (роль admin — у него нет привязки к редактируемым министерствам).
+  // Уникальность держим по всем непустым PIN-ам (даже у выключенных министерств),
+  // чтобы при будущем включении не было коллизий; строго требуем PIN только у
+  // включённых живых министерств.
   const usedPins = new Set<string>();
   const adminPins = db
     .prepare("SELECT pin FROM users WHERE role = 'admin'")
@@ -74,34 +80,53 @@ function validateSetup(db: Database.Database, body: unknown): {
   for (const { pin } of adminPins) usedPins.add(pin);
 
   const ministries: AdminSetupInput["ministries"] = [];
-  let liveCount = 0;
+  let enabledCount = 0;
+  let enabledLiveCount = 0;
   for (const raw of rawMinistries) {
     const m = (raw ?? {}) as Record<string, unknown>;
     const id = typeof m.id === "string" ? m.id : "";
     const name = typeof m.name === "string" ? m.name.trim() : "";
     const isBot = m.isBot === true;
+    const enabled = m.enabled !== false; // по умолчанию включено
     const playerName =
       typeof m.playerName === "string" ? m.playerName.trim() : "";
     const pin = typeof m.pin === "string" ? m.pin.trim() : "";
     const label = name || id || "министерство";
 
-    if (!name) errors.push(`${label}: название обязательно`);
-    if (!pin) {
-      errors.push(`${label}: PIN обязателен`);
-    } else if (pin.length < 4) {
-      errors.push(`${label}: PIN должен быть не короче 4 символов`);
-    } else if (usedPins.has(pin)) {
-      errors.push(`${label}: PIN «${pin}» не уникален`);
-    } else {
-      usedPins.add(pin);
+    if (enabled) {
+      enabledCount += 1;
+      if (!isBot) enabledLiveCount += 1;
+      if (!name) errors.push(`${label}: название обязательно`);
     }
 
-    if (!isBot) liveCount += 1;
-    ministries.push({ id, isBot, name, playerName, pin });
+    // Строгая проверка PIN — только для включённых живых министерств.
+    if (enabled && !isBot) {
+      if (!pin) {
+        errors.push(`${label}: PIN обязателен`);
+      } else if (pin.length < 4) {
+        errors.push(`${label}: PIN должен быть не короче 4 символов`);
+      } else if (usedPins.has(pin)) {
+        errors.push(`${label}: PIN «${pin}» не уникален`);
+      } else {
+        usedPins.add(pin);
+      }
+    } else if (pin) {
+      // Выключенные/бот-министерства: PIN не обязателен, но коллизии не допускаем.
+      if (usedPins.has(pin)) {
+        errors.push(`${label}: PIN «${pin}» не уникален`);
+      } else {
+        usedPins.add(pin);
+      }
+    }
+
+    ministries.push({ id, isBot, enabled, name, playerName, pin });
   }
 
-  if (liveCount < 1) {
-    errors.push("Нужен хотя бы один живой министр");
+  if (enabledCount < 2) {
+    errors.push("В игре должно быть минимум 2 министерства");
+  }
+  if (enabledLiveCount < 1) {
+    errors.push("Нужен хотя бы один живой министр среди включённых");
   }
 
   if (errors.length > 0) return { errors };
@@ -117,7 +142,7 @@ export function createAdminRouter(
   // Все эндпоинты ведущего закрыты авторизацией и ролью admin.
   router.use(requireAuth(config.jwtSecret), requireAdmin());
 
-  // Текущая конфигурация игры (страна + 8 министерств с именами/PIN)
+  // Текущая конфигурация игры (страна + весь пул министерств с именами/PIN/enabled)
   router.get("/setup", (_req, res) => {
     res.json(buildSetupView(db));
   });
@@ -144,14 +169,16 @@ export function createAdminRouter(
       ).run(input.countryName, input.countrySummary);
 
       const updMinistry = db.prepare(
-        "UPDATE ministries SET name = ?, is_bot = ? WHERE id = ?",
+        "UPDATE ministries SET name = ?, is_bot = ?, enabled = ? WHERE id = ?",
       );
       const updUser = db.prepare("UPDATE users SET name = ?, pin = ? WHERE id = ?");
       for (const m of input.ministries) {
         // player_id НЕ трогаем: у бота сохраняется его seed-владелец
-        updMinistry.run(m.name, m.isBot ? 1 : 0, m.id);
+        updMinistry.run(m.name, m.isBot ? 1 : 0, m.enabled ? 1 : 0, m.id);
         const ministry = getMinistry(db, m.id);
-        if (ministry?.playerId) {
+        // Имя/PIN живого игрока обновляем, только если он задан (у выключенных
+        // и бот-министерств поля на клиенте скрыты — PIN может прийти пустым).
+        if (ministry?.playerId && m.playerName && m.pin) {
           updUser.run(m.playerName, m.pin, ministry.playerId);
         }
       }
@@ -242,7 +269,7 @@ export function createAdminRouter(
     res.json({ ok: true, gameStatus: "setup" });
   });
 
-  // Сводка текущего раунда: кто из 8 министерств сдал решение
+  // Сводка текущего раунда: кто из участвующих (enabled) министерств сдал решение
   router.get("/round", (_req, res) => {
     const { gameStatus, currentRound } = getGame(db);
     const roundStatus =

@@ -22,13 +22,15 @@ export function seedDatabase(db: Database.Database, seed: SeedData): void {
     }
 
     const insMinistry = db.prepare(
-      "INSERT INTO ministries (id,name,description,player_id,is_bot,state) VALUES (?,?,?,?,0,?)",
+      "INSERT INTO ministries (id,name,description,player_id,is_bot,enabled,state) VALUES (?,?,?,?,0,?,?)",
     );
     const insCap = db.prepare(
       "INSERT INTO political_capital (minister_id,value) VALUES (?,0)",
     );
     for (const m of s.ministries) {
       const playerId = ministerByMinistry.get(m.id) ?? null;
+      // По умолчанию министерство включено (поле сида может его выключить).
+      const enabled = m.enabled === false ? 0 : 1;
       const state: MinistryState = {
         metrics: m.metrics,
         strengths: m.strengths,
@@ -38,7 +40,7 @@ export function seedDatabase(db: Database.Database, seed: SeedData): void {
         visibility: 50,
         summary: m.description,
       };
-      insMinistry.run(m.id, m.name, m.description, playerId, JSON.stringify(state));
+      insMinistry.run(m.id, m.name, m.description, playerId, enabled, JSON.stringify(state));
       if (playerId) insCap.run(playerId);
     }
 

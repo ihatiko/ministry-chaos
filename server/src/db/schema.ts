@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS ministries (
   description TEXT NOT NULL,
   player_id TEXT,
   is_bot INTEGER NOT NULL DEFAULT 0,
+  enabled INTEGER NOT NULL DEFAULT 1,
   state TEXT NOT NULL
 );
 

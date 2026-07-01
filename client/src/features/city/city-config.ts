@@ -1,5 +1,5 @@
-// Визуальная конфигурация воксель-города: облик 8 министерств-ориентиров и
-// пулы реплик жителей по настроению страны. Перенесено из мокапа voxel-city.html.
+// Визуальная конфигурация воксель-города: облик министерств-ориентиров (весь пул
+// из 18) и пулы реплик жителей по настроению страны. Перенесено из мокапа voxel-city.html.
 import type { CountryMood } from "../../shared/country-status.js";
 
 export type TopperKind =
@@ -38,7 +38,8 @@ export interface MinistryVisual {
   emblem: EmblemKind;
 }
 
-// id министерства → облик. Совпадает с порядком/типами из мокапа.
+// id министерства → облик. Покрывает весь пул из 18 министерств (8 из ТЗ +
+// 10 опциональных, включаемых ведущим на сетапе). Совпадает с порядком/типами из мокапа.
 export const MINISTRY_VISUALS: Record<string, MinistryVisual> = {
   digital: { color: 0x4f9bd8, topper: "antenna", emblem: "digital" },
   health: { color: 0xe0556b, topper: "cross", emblem: "cross" },
@@ -48,6 +49,16 @@ export const MINISTRY_VISUALS: Record<string, MinistryVisual> = {
   infrastructure: { color: 0xc77b3a, topper: "crane", emblem: "gear" },
   foreign: { color: 0x6b8ad8, topper: "flag", emblem: "globe" },
   ecology: { color: 0x6fb86a, topper: "green", emblem: "leaf" },
+  finance: { color: 0x5fc7b0, topper: "dome", emblem: "dollar" },
+  justice: { color: 0xb06bd8, topper: "columns", emblem: "scales" },
+  culture: { color: 0xd86b9a, topper: "dome", emblem: "masks" },
+  agriculture: { color: 0x9ab84d, topper: "silo", emblem: "wheat" },
+  energy: { color: 0xe8a13a, topper: "spire", emblem: "gear" },
+  transport: { color: 0x4a90c2, topper: "crane", emblem: "gear" },
+  labor: { color: 0x57a89a, topper: "columns", emblem: "scales" },
+  science: { color: 0x7b6bd8, topper: "antenna", emblem: "digital" },
+  industry: { color: 0x7a7d86, topper: "turrets", emblem: "gear" },
+  defense: { color: 0x6a7060, topper: "turrets", emblem: "shield" },
 };
 
 const FALLBACK_VISUAL: MinistryVisual = {

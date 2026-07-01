@@ -44,6 +44,7 @@ function toInput(view: AdminSetupView): AdminSetupInput {
     ministries: view.ministries.map((m) => ({
       id: m.id,
       isBot: m.isBot,
+      enabled: m.enabled,
       name: m.name,
       playerName: m.playerName,
       pin: m.pin,
@@ -80,7 +81,7 @@ describe("admin — гард requireAdmin", () => {
 });
 
 describe("GET /api/admin/setup", () => {
-  it("возвращает страну и 8 министерств с именами/PIN/isBot", async () => {
+  it("возвращает страну и весь пул из 18 министерств (8 включены по умолчанию)", async () => {
     const { app } = makeFullApp();
     const token = await tokenForPin(app, "0000");
     const res = await request(app)
@@ -89,12 +90,15 @@ describe("GET /api/admin/setup", () => {
     expect(res.status).toBe(200);
     const view = res.body as AdminSetupView;
     expect(view.countryName).toBeTruthy();
-    expect(view.ministries).toHaveLength(8);
+    expect(view.ministries).toHaveLength(18);
     for (const m of view.ministries) {
       expect(m.name).toBeTruthy();
       expect(m.pin).toBeTruthy();
       expect(typeof m.isBot).toBe("boolean");
+      expect(typeof m.enabled).toBe("boolean");
     }
+    // по умолчанию включены ровно 8 министерств из ТЗ
+    expect(view.ministries.filter((m) => m.enabled)).toHaveLength(8);
   });
 });
 
@@ -166,7 +170,7 @@ describe("PUT /api/admin/setup", () => {
     expect(Array.isArray(res.body.fields)).toBe(true);
   });
 
-  it("ноль живых министров → 400", async () => {
+  it("ноль живых среди включённых → 400", async () => {
     const { app } = makeFullApp();
     const token = await tokenForPin(app, "0000");
     const get = await request(app)
@@ -179,6 +183,66 @@ describe("PUT /api/admin/setup", () => {
       .set("Authorization", `Bearer ${token}`)
       .send(input);
     expect(res.status).toBe(400);
+    expect(res.body.fields.join(" ")).toMatch(/живой/);
+  });
+
+  it("выключает министерство (enabled=false) — оно пропадает из игрового состояния", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    // Выключаем health (был включён по умолчанию)
+    input.ministries.find((m) => m.id === "health")!.enabled = false;
+
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    expect(getMinistry(db, "health")!.enabled).toBe(false);
+
+    // в setup всё ещё 18, но включённых теперь 7
+    const view = put.body as AdminSetupView;
+    expect(view.ministries.filter((m) => m.enabled)).toHaveLength(7);
+  });
+
+  it("включает выключенное министерство (finance) с живым министром", async () => {
+    const { db, app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    const finance = input.ministries.find((m) => m.id === "finance")!;
+    finance.enabled = true;
+    finance.isBot = false;
+
+    const put = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(put.status).toBe(200);
+    expect(getMinistry(db, "finance")!.enabled).toBe(true);
+    expect((put.body as AdminSetupView).ministries.filter((m) => m.enabled)).toHaveLength(9);
+  });
+
+  it("меньше 2 включённых министерств → 400", async () => {
+    const { app } = makeFullApp();
+    const token = await tokenForPin(app, "0000");
+    const get = await request(app)
+      .get("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`);
+    const input = toInput(get.body as AdminSetupView);
+    // оставляем включённым только digital
+    for (const m of input.ministries) m.enabled = m.id === "digital";
+    const res = await request(app)
+      .put("/api/admin/setup")
+      .set("Authorization", `Bearer ${token}`)
+      .send(input);
+    expect(res.status).toBe(400);
+    expect(res.body.fields.join(" ")).toMatch(/минимум 2/);
   });
 });
 

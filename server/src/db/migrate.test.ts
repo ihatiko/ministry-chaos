@@ -51,6 +51,36 @@ describe("migrate", () => {
     expect(row.country_status.length).toBeGreaterThan(0);
   });
 
+  it("на СТАРОЙ БД без ministries.enabled добавляет колонку с дефолтом 1", () => {
+    const db = openDb(":memory:");
+    // «Старая» схема ministries — без enabled
+    db.exec(`
+      CREATE TABLE ministries (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL,
+        player_id TEXT,
+        is_bot INTEGER NOT NULL DEFAULT 0,
+        state TEXT NOT NULL
+      );
+    `);
+    db.prepare(
+      `INSERT INTO ministries (id,name,description,player_id,is_bot,state)
+       VALUES ('digital','Минцифры','опис',NULL,0,'{}')`,
+    ).run();
+
+    expect(columnNames(db, "ministries")).not.toContain("enabled");
+
+    migrate(db);
+
+    expect(columnNames(db, "ministries")).toContain("enabled");
+    // старое министерство остаётся в игре (enabled=1)
+    const row = db
+      .prepare("SELECT enabled FROM ministries WHERE id = 'digital'")
+      .get() as { enabled: number };
+    expect(row.enabled).toBe(1);
+  });
+
   it("на СТАРОЙ БД без round_results.rating_snapshot добавляет колонку с дефолтом '[]'", () => {
     const db = openDb(":memory:");
     // «Старая» схема round_results — без rating_snapshot

@@ -24,6 +24,7 @@ const ownMinistry: MinistryDetail = {
   description: "Цифра",
   playerId: "u-digital",
   isBot: false,
+  enabled: true,
   state: {
     metrics: { service_quality: 48, adoption: 40 },
     strengths: ["Команда инженеров"],
@@ -40,6 +41,7 @@ export function makeGameState(): GameStateDTO {
     id,
     name,
     isBot: BOTS.has(id),
+    enabled: true,
     reputation: 50 + i,
     influence: 45 + i,
     visibility: 40 + i,

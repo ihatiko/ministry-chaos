@@ -82,17 +82,57 @@ describe("HostPage — фаза setup", () => {
     });
   });
 
-  it("рендерит 8 министерств с полями имя/PIN и тоггл «Живой/Бот»", async () => {
+  it("рендерит весь пул из 18 министерств, по умолчанию 8 включены", async () => {
     renderHost();
     await screen.findByText("Настройка игры");
 
-    // 8 переключателей типа игрока (по одному «Живой» на министерство)
+    // у каждого из 18 министерств — тумблер участия «В игре / Не в игре»
+    expect(screen.getAllByRole("button", { name: "В игре" })).toHaveLength(18);
+    expect(screen.getAllByRole("button", { name: "Не в игре" })).toHaveLength(18);
+    // живой/бот-тумблер и поля — только у 8 включённых
     expect(screen.getAllByRole("button", { name: "Живой" })).toHaveLength(8);
     expect(screen.getAllByRole("button", { name: "Бот" })).toHaveLength(8);
-    // имя/PIN министерства-цифры (живой) присутствуют
+    // имя/PIN министерства-цифры (включено, живой) присутствуют
     expect(screen.getByLabelText("Название министерства 1")).toBeInTheDocument();
     expect(screen.getByLabelText("PIN 1")).toBeInTheDocument();
     expect(screen.getByLabelText("Имя игрока 1")).toBeInTheDocument();
+  });
+
+  it("выключение министерства скрывает его поля имя/PIN", async () => {
+    const user = userEvent.setup();
+    renderHost();
+    await screen.findByText("Настройка игры");
+
+    expect(screen.getByLabelText("Название министерства 1")).toBeInTheDocument();
+    // выключаем первое министерство (digital)
+    const offButtons = screen.getAllByRole("button", { name: "Не в игре" });
+    await user.click(offButtons[0]);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText("Название министерства 1"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByLabelText("PIN 1")).not.toBeInTheDocument();
+    // теперь включённых 7 → Живой-тумблеров тоже 7
+    expect(screen.getAllByRole("button", { name: "Живой" })).toHaveLength(7);
+  });
+
+  it("меньше 2 включённых министерств блокирует сохранение", async () => {
+    const user = userEvent.setup();
+    renderHost();
+    await screen.findByText("Настройка игры");
+
+    // выключаем 7 из 8 включённых (digital, index 0, оставляем)
+    for (let i = 0; i < 7; i++) {
+      const offs = screen.getAllByRole("button", { name: "Не в игре" });
+      await user.click(offs[i + 1]);
+    }
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/минимум 2 министерства/);
+    expect(
+      screen.getByRole("button", { name: "Сохранить настройки" }),
+    ).toBeDisabled();
   });
 
   it("дубль PIN блокирует сохранение и показывает ошибку, PUT не вызывается", async () => {

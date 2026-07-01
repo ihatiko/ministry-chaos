@@ -66,6 +66,8 @@ export interface Ministry {
   description: string;
   playerId: string | null;
   isBot: boolean;
+  // В партии участвуют только enabled-министерства (вкл/выкл на сетапе ведущим).
+  enabled: boolean;
   state: MinistryState;
 }
 
@@ -140,6 +142,7 @@ export interface MinistrySummary {
   id: string;
   name: string;
   isBot: boolean;
+  enabled: boolean;
   reputation: number;
   influence: number;
   visibility: number;
@@ -222,6 +225,8 @@ export interface AdminSetupView {
     id: string;
     name: string;
     isBot: boolean;
+    // включено ли министерство в партию (по умолчанию 8 министерств из ТЗ — да)
+    enabled: boolean;
     playerName: string;
     pin: string;
   }>;
@@ -234,6 +239,7 @@ export interface AdminSetupInput {
   ministries: Array<{
     id: string;
     isBot: boolean;
+    enabled: boolean;
     name: string;
     playerName: string;
     pin: string;
@@ -280,6 +286,8 @@ export interface SeedData {
     id: string;
     name: string;
     description: string;
+    // включено ли министерство по умолчанию (если не задано — true)
+    enabled?: boolean;
     metrics: Record<string, number>;
     strengths: string[];
     problems: Problem[];

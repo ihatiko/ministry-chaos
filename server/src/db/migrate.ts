@@ -23,6 +23,11 @@ const EXPECTED_COLUMNS: Record<string, ExpectedColumn[]> = {
   round_results: [
     { name: "rating_snapshot", ddl: "rating_snapshot TEXT NOT NULL DEFAULT '[]'" },
   ],
+  // Флаг участия министерства в партии — добавлен с расширением пула до 18.
+  // На старых БД (8 министерств) достраиваем с дефолтом 1: все имеющиеся остаются в игре.
+  ministries: [
+    { name: "enabled", ddl: "enabled INTEGER NOT NULL DEFAULT 1" },
+  ],
 };
 
 function existingColumns(db: Database.Database, table: string): Set<string> {

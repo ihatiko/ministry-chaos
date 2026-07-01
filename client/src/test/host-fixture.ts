@@ -5,6 +5,7 @@ import type {
   LlmLogView,
 } from "@moc/shared";
 
+// Включённые в партию по умолчанию министерства (8 из ТЗ) — для in-game вью раунда.
 export const MINISTRIES: Array<[string, string, boolean]> = [
   ["digital", "Министерство цифрового развития", false],
   ["health", "Министерство здравоохранения", false],
@@ -16,14 +17,33 @@ export const MINISTRIES: Array<[string, string, boolean]> = [
   ["ecology", "Министерство экологии и ресурсов", true],
 ];
 
+// Полный пул из 18 министерств для экрана настройки: [id, name, isBot, enabled].
+// Первые 8 — включены по умолчанию (как в сиде), остальные 10 — выключены.
+const SETUP_POOL: Array<[string, string, boolean, boolean]> = [
+  ...MINISTRIES.map(
+    ([id, name, isBot]) => [id, name, isBot, true] as [string, string, boolean, boolean],
+  ),
+  ["finance", "Министерство финансов", false, false],
+  ["justice", "Министерство юстиции", false, false],
+  ["culture", "Министерство культуры", false, false],
+  ["agriculture", "Министерство сельского хозяйства", false, false],
+  ["energy", "Министерство энергетики", false, false],
+  ["transport", "Министерство транспорта", false, false],
+  ["labor", "Министерство труда и соцзащиты", false, false],
+  ["science", "Министерство науки", false, false],
+  ["industry", "Министерство промышленности", false, false],
+  ["defense", "Министерство обороны", false, false],
+];
+
 export function makeSetupView(): AdminSetupView {
   return {
     countryName: "Вымышляндия",
     countrySummary: "Стартовая сводка страны.",
-    ministries: MINISTRIES.map(([id, name, isBot], i) => ({
+    ministries: SETUP_POOL.map(([id, name, isBot, enabled], i) => ({
       id,
       name,
       isBot,
+      enabled,
       playerName: isBot ? "" : `Игрок ${i + 1}`,
       pin: String(1000 + i),
     })),

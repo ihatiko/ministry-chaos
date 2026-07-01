@@ -22,6 +22,7 @@ function toSummary(m: Ministry): MinistrySummary {
     id: m.id,
     name: m.name,
     isBot: m.isBot,
+    enabled: m.enabled,
     reputation: m.state.reputation,
     influence: m.state.influence,
     visibility: m.state.visibility,
@@ -45,7 +46,9 @@ export function createGameRouter(db: Database.Database, config: AppConfig): Rout
     let ownMinistry: MinistryDetail | null = null;
     const user = req.user!;
     if (user.role === "minister" && user.ministryId) {
-      ownMinistry = getMinistry(db, user.ministryId);
+      const own = getMinistry(db, user.ministryId);
+      // Министерство выключено из партии → министр в ней не участвует (ownMinistry=null).
+      ownMinistry = own && own.enabled ? own : null;
     }
 
     const dto: GameStateDTO = {

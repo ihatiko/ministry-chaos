@@ -24,6 +24,7 @@ interface MinistryRow {
   description: string;
   player_id: string | null;
   is_bot: number;
+  enabled: number;
   state: string;
 }
 
@@ -73,24 +74,37 @@ function mapMinistry(row: MinistryRow): Ministry {
     description: row.description,
     playerId: row.player_id,
     isBot: row.is_bot === 1,
+    enabled: row.enabled === 1,
     state,
   };
 }
 
+const MINISTRY_COLS = "id, name, description, player_id, is_bot, enabled, state";
+
+// Министерства, участвующие в партии (enabled=1): город, лидерборд, обработка
+// раунда и сводки видят ТОЛЬКО их. Полный пул (для админ-сетапа) — getAllMinistries.
 export function getMinistries(db: Database.Database): Ministry[] {
   const rows = db
     .prepare(
-      "SELECT id, name, description, player_id, is_bot, state FROM ministries ORDER BY id",
+      `SELECT ${MINISTRY_COLS} FROM ministries WHERE enabled = 1 ORDER BY id`,
     )
     .all() as MinistryRow[];
   return rows.map(mapMinistry);
 }
 
+// Полный пул министерств (включая выключенные) — нужен ведущему на экране настройки.
+export function getAllMinistries(db: Database.Database): Ministry[] {
+  const rows = db
+    .prepare(`SELECT ${MINISTRY_COLS} FROM ministries ORDER BY id`)
+    .all() as MinistryRow[];
+  return rows.map(mapMinistry);
+}
+
+// Прямой доступ к министерству по id — БЕЗ фильтра по enabled (нужен для
+// применения изменений и проверки принадлежности министра).
 export function getMinistry(db: Database.Database, id: string): Ministry | null {
   const row = db
-    .prepare(
-      "SELECT id, name, description, player_id, is_bot, state FROM ministries WHERE id = ?",
-    )
+    .prepare(`SELECT ${MINISTRY_COLS} FROM ministries WHERE id = ?`)
     .get(id) as MinistryRow | undefined;
   return row ? mapMinistry(row) : null;
 }
