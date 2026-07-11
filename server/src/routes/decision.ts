@@ -6,12 +6,25 @@ import type { AppConfig } from "../config.js";
 import { requireAuth } from "../auth/middleware.js";
 import type { LastRoundDecisionsDTO } from "@moc/shared";
 import { getGame, getMinistries, getRoundStatus } from "../game/game-repo.js";
+import { getRoundDeadline } from "../game/timer-repo.js";
 import {
   getDecision,
   getDecisionsForRound,
   recomputeRoundReadiness,
   upsertDecision,
 } from "../game/decision-repo.js";
+
+// Дедлайн раунда истёк? (null-дедлайн трактуется как «нет ограничения».)
+function deadlinePassed(
+  db: Database.Database,
+  roundNumber: number,
+  nowMs: number = Date.now(),
+): boolean {
+  const deadline = getRoundDeadline(db, roundNumber);
+  if (!deadline) return false;
+  const ts = new Date(deadline).getTime();
+  return Number.isFinite(ts) && nowMs > ts;
+}
 
 // Пять текстовых полей решения (стиль валидируется отдельно — это чип-выбор).
 const TEXT_FIELDS: Array<{ key: keyof DecisionInput; label: string }> = [
@@ -84,10 +97,11 @@ export function createDecisionRouter(
     const roundStatus =
       gameStatus === "setup" ? "setup" : getRoundStatus(db, currentRound);
     // Редактировать можно только во время сбора ходов — не во время обработки
-    // (LLM уже снял снимок решений) и не после.
+    // (LLM уже снял снимок решений), не после и не по истечении дедлайна хода.
     const editable =
       gameStatus === "in_progress" &&
-      (roundStatus === "collecting" || roundStatus === "ready");
+      (roundStatus === "collecting" || roundStatus === "ready") &&
+      !deadlinePassed(db, currentRound);
 
     const ministryId = user.role === "minister" ? user.ministryId : null;
     const decision = ministryId
@@ -154,6 +168,12 @@ export function createDecisionRouter(
     // иначе PUT вернул бы 200, но изменение не попало бы в этот раунд.
     if (rs === "processing") {
       res.status(409).json({ error: "Раунд обрабатывается — решение закрыто" });
+      return;
+    }
+    // Дедлайн хода авторитетен на сервере: после истечения приём решений закрыт,
+    // даже если ведущий ещё не запустил обработку (клиентский таймер — лишь индикатор).
+    if (deadlinePassed(db, currentRound)) {
+      res.status(409).json({ error: "Время хода истекло — решение закрыто" });
       return;
     }
 

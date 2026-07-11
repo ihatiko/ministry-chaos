@@ -266,12 +266,14 @@ function applyRoundResult(
       );
     }
 
-    // Политкапитал: дельта по ministryId → пишем в political_capital по ministry.player_id
+    // Политкапитал: дельта по ministryId → пишем в political_capital по ministry.player_id.
+    // Нижняя граница — 0: капитал не уходит в минус (клампим MAX(0, …) при записи,
+    // поэтому после обнуления он копится заново от 0, а не гасит «долг»).
     for (const [ministryId, delta] of Object.entries(result.politicalCapitalChanges)) {
       const m = getMinistry(db, ministryId);
       if (!m || !m.playerId) continue;
       db.prepare(
-        "UPDATE political_capital SET value = value + ? WHERE minister_id = ?",
+        "UPDATE political_capital SET value = MAX(0, value + ?) WHERE minister_id = ?",
       ).run(Math.round(delta), m.playerId);
     }
 

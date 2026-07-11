@@ -51,4 +51,25 @@ describe("jwt", () => {
     const token = jwt.sign({ role: "minister", name: "N", ministryId: "digital" }, SECRET);
     expect(() => verifyToken(token, SECRET)).toThrow();
   });
+
+  it("подписывает строго HS256 (не none/RS)", () => {
+    const token = signToken(
+      { sub: "admin", role: "admin", name: "Ведущий", ministryId: null },
+      SECRET,
+    );
+    const header = JSON.parse(
+      Buffer.from(token.split(".")[0], "base64url").toString("utf-8"),
+    );
+    expect(header.alg).toBe("HS256");
+  });
+
+  it("отвергает токен, подписанный не тем алгоритмом (пиннинг алгоритма)", () => {
+    // Токен с alg=HS512 не должен пройти проверку, ожидающую только HS256.
+    const token = jwt.sign(
+      { sub: "admin", role: "admin", name: "Ведущий", ministryId: null },
+      SECRET,
+      { algorithm: "HS512" },
+    );
+    expect(() => verifyToken(token, SECRET)).toThrow();
+  });
 });

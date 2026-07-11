@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Decision, DecisionInput, ExecutionStyle, GameStatus, RoundStatus } from "@moc/shared";
 import { EXECUTION_STYLES } from "@moc/shared";
 import { api, ApiError } from "../../shared/api/client.js";
 import { Card } from "../../shared/ui/index.js";
+import { useCountdown } from "../turn-timer/useCountdown.js";
 import "./DecisionForm.css";
 
 // Минимальная длина текстового поля для клиентской подсказки.
@@ -67,6 +68,9 @@ interface DecisionFormProps {
   /** Проблема министерства, подставляемая в «Главную проблему» на новый раунд
    *  (пока министр не сохранил своё решение). Министр может её изменить. */
   defaultMainProblem?: string;
+  /** Дедлайн хода (ISO). По истечении форма блокируется синхронно с таймером —
+   *  сервер тоже отвергает поздние решения (409), это лишь мгновенный UI-барьер. */
+  deadlineAt?: string | null;
 }
 
 function lockReason(
@@ -90,6 +94,7 @@ export function DecisionForm({
   gameStatus,
   roundStatus,
   defaultMainProblem,
+  deadlineAt = null,
 }: DecisionFormProps) {
   const [text, setText] = useState<TextState>(EMPTY_TEXT);
   const [style, setStyle] = useState<ExecutionStyle | null>(null);
@@ -98,12 +103,21 @@ export function DecisionForm({
   const [errors, setErrors] = useState<Partial<Record<TextKey | "style", string>>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Синхронный барьер отправки: state `saving` обновляется лишь на ре-рендере,
+  // поэтому два submit в одном тике (двойной Enter) оба увидели бы saving=false.
+  // Ref меняется немедленно и надёжно отсекает вторую отправку.
+  const savingRef = useRef(false);
   const [loading, setLoading] = useState(true);
 
-  const reason = useMemo(
-    () => lockReason(gameStatus, roundStatus),
-    [gameStatus, roundStatus],
-  );
+  // Истечение дедлайна закрывает форму мгновенно, синхронно с обратным отсчётом,
+  // не дожидаясь ре-фетча (сервер — источник истины и вернёт 409 на поздний PUT).
+  const { expired } = useCountdown(deadlineAt);
+  const reason = useMemo(() => {
+    const base = lockReason(gameStatus, roundStatus);
+    if (base) return base;
+    if (expired) return "Время хода истекло — решение закрыто";
+    return null;
+  }, [gameStatus, roundStatus, expired]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -187,9 +201,13 @@ export function DecisionForm({
   }
 
   async function handleSubmit() {
+    // Реентранси-гард (ref, а не state): два быстрых Enter в одном тике не должны
+    // отправить два PUT до ре-рендера, отключающего кнопку.
+    if (savingRef.current) return;
     setServerError(null);
     const input = validate();
     if (!input) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const res = await api<{ decision: Decision }>("/decision", {
@@ -202,6 +220,7 @@ export function DecisionForm({
         err instanceof ApiError ? err.message : "Не удалось сохранить решение",
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }

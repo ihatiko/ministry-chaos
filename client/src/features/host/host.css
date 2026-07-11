@@ -192,6 +192,29 @@
   box-shadow: var(--visa-shadow);
 }
 
+/* Неблокирующий баннер ошибки обновления (данные на экране сохраняются). */
+.host__banner {
+  max-width: 1180px;
+  margin: 0 auto 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--paper);
+  background: var(--bad-dim);
+  border: 1px solid var(--bad-line);
+  border-radius: var(--r);
+}
+
+.host__banner .host__retry {
+  margin-top: 0;
+  padding: 6px 14px;
+  flex: 0 0 auto;
+}
+
 /* ---------- заголовок раздела (на «столе») ---------- */
 .host__intro {
   margin-top: 28px;

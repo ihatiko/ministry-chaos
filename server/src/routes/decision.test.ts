@@ -118,6 +118,59 @@ describe("GET /api/decisions/last", () => {
   });
 });
 
+describe("дедлайн хода (enforce на сервере)", () => {
+  const setDeadline = (db: ReturnType<typeof makeFullSeedDb>, round: number, iso: string) =>
+    db.prepare("UPDATE rounds SET deadline_at = ? WHERE round_number = ?").run(iso, round);
+
+  it("PUT после истечения дедлайна → 409, решение не сохраняется", async () => {
+    const { db, app } = makeApp();
+    startGame(db);
+    setDeadline(db, 1, new Date(Date.now() - 1000).toISOString());
+    const token = await tokenForPin(app, "1111");
+
+    const put = await request(app)
+      .put("/api/decision")
+      .set("Authorization", `Bearer ${token}`)
+      .send(VALID);
+    expect(put.status).toBe(409);
+    expect(String(put.body.error)).toMatch(/врем|дедлайн|истек/i);
+  });
+
+  it("GET /decision после дедлайна → editable false", async () => {
+    const { db, app } = makeApp();
+    startGame(db);
+    setDeadline(db, 1, new Date(Date.now() - 1000).toISOString());
+    const token = await tokenForPin(app, "1111");
+    const get = await request(app)
+      .get("/api/decision")
+      .set("Authorization", `Bearer ${token}`);
+    expect(get.body.editable).toBe(false);
+  });
+
+  it("PUT до дедлайна (будущее) → 200", async () => {
+    const { db, app } = makeApp();
+    startGame(db);
+    setDeadline(db, 1, new Date(Date.now() + 60_000).toISOString());
+    const token = await tokenForPin(app, "1111");
+    const put = await request(app)
+      .put("/api/decision")
+      .set("Authorization", `Bearer ${token}`)
+      .send(VALID);
+    expect(put.status).toBe(200);
+  });
+
+  it("без дедлайна (null) → PUT работает как раньше", async () => {
+    const { db, app } = makeApp();
+    startGame(db); // deadline_at не выставлен
+    const token = await tokenForPin(app, "1111");
+    const put = await request(app)
+      .put("/api/decision")
+      .set("Authorization", `Bearer ${token}`)
+      .send(VALID);
+    expect(put.status).toBe(200);
+  });
+});
+
 describe("PUT /api/decision", () => {
   it("валидное решение министром → 200, затем GET возвращает его с editable true", async () => {
     const { db, app } = makeApp();

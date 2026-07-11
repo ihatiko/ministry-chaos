@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { FinalReport, GameStateDTO, HistoryEntry } from "@moc/shared";
 import { makeGameState } from "../test/game-fixture.js";
@@ -74,6 +75,32 @@ describe("MinisterPage", () => {
     expect(screen.getByText("Экономика")).toBeInTheDocument();
     expect(screen.getByText("Управление")).toBeInTheDocument();
     expect(screen.getByText("напряжение")).toBeInTheDocument();
+  });
+
+  it("провал ручного «Обновить» при загруженном экране показывает баннер, не сбрасывая данные", async () => {
+    let failNow = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const path = url.replace(/^\/api/, "").split("?")[0];
+        if (path === "/history") return { ok: true, status: 200, json: async () => [] };
+        if (path === "/final") return { ok: false, status: 404, json: async () => ({ error: "нет" }) };
+        if (failNow) return { ok: false, status: 500, json: async () => ({ error: "Сервер недоступен" }) };
+        return { ok: true, status: 200, json: async () => makeGameState() };
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Вымышляндия");
+
+    failNow = true;
+    await user.click(screen.getByRole("button", { name: "Обновить" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/Сервер недоступен/);
+    // Экран НЕ сброшен: страна и данные на месте, полноэкранной ошибки нет.
+    expect(screen.getByText("Вымышляндия")).toBeInTheDocument();
+    expect(screen.queryByText("Что-то пошло не так")).toBeNull();
   });
 
   it("во время обработки раунда показывает оверлей «Подведение итогов»", async () => {

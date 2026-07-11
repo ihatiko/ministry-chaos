@@ -86,9 +86,10 @@ describe("processRound — успешный раунд", () => {
     const health = getMinistry(db, "health")!;
     expect(health.state.reputation).toBe(47);
 
-    // Капитал — по ministry.player_id (digital→p-digital, health→p-health)
+    // Капитал — по ministry.player_id (digital→p-digital, health→p-health).
+    // health получил -2 при старте 0 → капитал не уходит в минус, клампится к 0.
     expect(capital(db, "p-digital")).toBe(5);
-    expect(capital(db, "p-health")).toBe(-2);
+    expect(capital(db, "p-health")).toBe(0);
 
     // round_results + статусы раундов
     const history = getHistory(db);
@@ -145,6 +146,55 @@ describe("processRound — клампинг 0..100", () => {
     expect(getMinistry(db, "digital")!.state.metrics.x).toBe(100);
     expect(getMinistry(db, "digital")!.state.reputation).toBe(100);
     expect(getMinistry(db, "health")!.state.reputation).toBe(0);
+  });
+});
+
+describe("processRound — политкапитал не уходит в минус", () => {
+  it("отрицательная дельта клампится к 0, а не в минус", async () => {
+    const db = makeTestDb();
+    startGame(db, 1, "ready");
+    submitDigital(db);
+
+    const roundJson = JSON.stringify({
+      monthSummary: "Провал команды.",
+      politicalCapitalChanges: { digital: -50, health: -3 },
+      rating: [],
+    });
+    await processRound(db, new MockProvider([roundJson]), TEST_CONFIG);
+
+    // Оба стартовали с 0; отрицательные дельты не создают отрицательный капитал.
+    expect(capital(db, "p-digital")).toBe(0);
+    expect(capital(db, "p-health")).toBe(0);
+  });
+
+  it("после обнуления капитал накапливается от 0, а не от «долга»", async () => {
+    const db = makeTestDb();
+    startGame(db, 1, "ready");
+    // Стартовый капитал digital = 10.
+    db.prepare("UPDATE political_capital SET value = 10 WHERE minister_id = 'p-digital'").run();
+    submitDigital(db);
+
+    // Раунд 1: -50 → должно упасть до 0 (а не до -40).
+    await processRound(
+      db,
+      new MockProvider([
+        JSON.stringify({ monthSummary: "р1", politicalCapitalChanges: { digital: -50 }, rating: [] }),
+      ]),
+      TEST_CONFIG,
+    );
+    expect(capital(db, "p-digital")).toBe(0);
+
+    // Раунд 2: +7 → капитал 7 (накопление от 0, не «погашение долга -40»).
+    submitDigital(db, 2);
+    db.prepare("UPDATE rounds SET status = 'ready' WHERE round_number = 2").run();
+    await processRound(
+      db,
+      new MockProvider([
+        JSON.stringify({ monthSummary: "р2", politicalCapitalChanges: { digital: 7 }, rating: [] }),
+      ]),
+      TEST_CONFIG,
+    );
+    expect(capital(db, "p-digital")).toBe(7);
   });
 });
 

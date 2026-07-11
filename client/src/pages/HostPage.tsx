@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { GameStateDTO } from "@moc/shared";
 import { useAuth } from "../features/auth/auth-context.js";
@@ -22,16 +22,23 @@ export function HostPage() {
   const [game, setGame] = useState<GameStateDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Монотонный номер запроса — защита от гонки поллинга (устаревший ответ не затирает свежий).
+  const reqSeq = useRef(0);
 
   const load = useCallback(async (silent = false) => {
+    const seq = ++reqSeq.current;
     if (!silent) {
       setLoading(true);
       setError(null);
     }
     try {
-      setGame(await api<GameStateDTO>("/game"));
+      const g = await api<GameStateDTO>("/game");
+      // Устаревший ответ (более свежий запрос уже в полёте) не затирает состояние.
+      if (seq !== reqSeq.current) return;
+      setGame(g);
       if (silent) setError(null);
     } catch (err) {
+      if (seq !== reqSeq.current) return;
       if (!silent) {
         setError(
           err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
@@ -120,6 +127,16 @@ export function HostPage() {
         <div className="host__state">
           <h2>Что-то пошло не так</h2>
           <p>{error}</p>
+          <button className="host__retry" onClick={() => void load()}>
+            Повторить
+          </button>
+        </div>
+      )}
+
+      {/* Состояние на экране есть, но обновление провалилось — сообщаем явно. */}
+      {error && game && (
+        <div className="host__banner" role="alert">
+          <span>{error}</span>
           <button className="host__retry" onClick={() => void load()}>
             Повторить
           </button>

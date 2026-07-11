@@ -34,6 +34,18 @@ interface RoundRow {
   status: string;
 }
 
+// Безопасный разбор JSON из колонки БД. При штатной записи (везде JSON.stringify)
+// недостижимо, но ручная правка/повреждение строки не должны ронять сервер сырым
+// SyntaxError по всем эндпоинтам (getGame зовётся повсеместно). Даём понятную
+// доменную ошибку; детали значения не утекают — их видит только серверный лог.
+function parseJsonColumn<T>(raw: string, field: string): T {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error(`Повреждены данные игры (поле «${field}»)`);
+  }
+}
+
 export interface GameInfo {
   country: CountryState;
   gameStatus: GameStatus;
@@ -60,9 +72,9 @@ export function getGame(db: Database.Database): GameInfo {
     // нарратив страны ('напряжение' и т.п.), отдельно от лайфцикла игры (status)
     status: row.country_status,
     summary: row.summary,
-    metrics: JSON.parse(row.country_metrics),
-    problems: JSON.parse(row.country_problems),
-    events: JSON.parse(row.country_events),
+    metrics: parseJsonColumn(row.country_metrics, "country_metrics"),
+    problems: parseJsonColumn(row.country_problems, "country_problems"),
+    events: parseJsonColumn(row.country_events, "country_events"),
   };
   return {
     country,
@@ -88,7 +100,7 @@ export function setSeriousness(db: Database.Database, value: number): void {
 }
 
 function mapMinistry(row: MinistryRow): Ministry {
-  const state = JSON.parse(row.state) as MinistryState;
+  const state = parseJsonColumn<MinistryState>(row.state, `ministries.state[${row.id}]`);
   return {
     id: row.id,
     name: row.name,

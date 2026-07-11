@@ -102,6 +102,9 @@ export function MinisterPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const ownCardRef = useRef<HTMLDivElement>(null);
+  // Монотонный номер запроса: ответ устаревшего опроса (N), пришедший ПОСЛЕ более
+  // свежего (N+1), не должен затирать актуальные данные (гонка поллинга).
+  const reqSeq = useRef(0);
   const { shownRound, dismiss } = useRoundTransition(
     game?.round.number ?? 0,
     game?.gameStatus,
@@ -110,6 +113,7 @@ export function MinisterPage() {
   // silent — тихий опрос: не трогаем индикатор загрузки и не сбрасываем экран
   // на транзиентной ошибке, просто молча обновляем данные.
   const load = useCallback(async (silent = false) => {
+    const seq = ++reqSeq.current;
     if (!silent) {
       setLoading(true);
       setError(null);
@@ -120,11 +124,16 @@ export function MinisterPage() {
         api<HistoryEntry[]>("/history"),
         api<LastRoundDecisionsDTO>("/decisions/last"),
       ]);
+      // Пришёл ответ более раннего запроса, пока в полёте свежий — не откатываем.
+      if (seq !== reqSeq.current) return;
       setGame(g);
       setHistory(h);
       setLastDecisions(ld);
       if (silent) setError(null);
     } catch (err) {
+      if (seq !== reqSeq.current) return;
+      // Ошибку показываем и при ручном обновлении, и когда данные уже есть на экране
+      // (иначе провал «Обновить» выглядел бы как «ничего не произошло»).
       if (!silent) {
         setError(
           err instanceof ApiError ? err.message : "Не удалось загрузить состояние игры",
@@ -240,6 +249,16 @@ export function MinisterPage() {
         </div>
       )}
 
+      {/* Данные уже на экране, но обновление провалилось — не молчим. */}
+      {error && game && (
+        <div className="dash__banner" role="alert">
+          <span>{error}</span>
+          <button className="dash__retry" onClick={() => void load()}>
+            Повторить
+          </button>
+        </div>
+      )}
+
       {game && (
         <div className="dash__wrap">
           {game.gameStatus === "finalized" && <FinalReportPanel game={game} />}
@@ -319,6 +338,7 @@ export function MinisterPage() {
                 gameStatus={game.gameStatus}
                 roundStatus={game.round.status}
                 defaultMainProblem={game.ownMinistry?.state.problems[0]?.text}
+                deadlineAt={game.round.deadlineAt}
               />
             </div>
 

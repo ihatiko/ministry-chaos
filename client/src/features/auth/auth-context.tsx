@@ -6,7 +6,13 @@ import {
   type ReactNode,
 } from "react";
 import type { AuthUser, LoginResponse } from "@moc/shared";
-import { api, clearToken, getToken, setToken } from "../../shared/api/client.js";
+import {
+  api,
+  clearToken,
+  getToken,
+  setToken,
+  setUnauthorizedHandler,
+} from "../../shared/api/client.js";
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -21,6 +27,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Протухший/отозванный токен в рантайме (401 в поллинге) → мгновенный разлогин.
+  // Токен уже очищен в api(); здесь только сбрасываем пользователя, чтобы гард
+  // увёл на /login и остановил молчаливый 401-шторм.
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null));
+    return () => setUnauthorizedHandler(null);
+  }, []);
 
   // Восстановление сессии после перезагрузки (F5)
   useEffect(() => {

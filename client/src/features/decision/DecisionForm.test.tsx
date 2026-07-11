@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Decision } from "@moc/shared";
 
@@ -157,5 +157,51 @@ describe("DecisionForm", () => {
 
     await screen.findByText("Раунд обработан — решение закрыто");
     expect(screen.getByText("Решение отправлено")).toBeInTheDocument();
+  });
+
+  it("истёкший дедлайн блокирует форму даже при editable=true с сервера", async () => {
+    apiMock.mockResolvedValueOnce({ decision: null, editable: true });
+    render(
+      <DecisionForm
+        gameStatus="in_progress"
+        roundStatus="collecting"
+        deadlineAt={new Date(Date.now() - 1000).toISOString()}
+      />,
+    );
+
+    await screen.findByText("Время хода истекло — решение закрыто");
+    expect(screen.getByRole("button", { name: "Отправить решение" })).toBeDisabled();
+    expect(screen.getByLabelText(/Главная проблема месяца/)).toBeDisabled();
+  });
+
+  it("двойной submit в одном тике шлёт только один PUT (реентранси-гард)", async () => {
+    const user = userEvent.setup();
+    renderEditable();
+    await screen.findByText("Главная проблема месяца");
+
+    await user.type(screen.getByLabelText(/Главная проблема месяца/), SAVED.mainProblem);
+    await user.type(screen.getByLabelText(/Что делаем/), SAVED.action);
+    await user.click(screen.getByRole("button", { name: "публично" }));
+    await user.type(screen.getByLabelText(/Что считаем успехом/), SAVED.successCriteria);
+    await user.type(screen.getByLabelText(/Какой риск принимаем/), SAVED.risk);
+    await user.type(screen.getByLabelText(/Как объясняем обществу/), SAVED.publicExplanation);
+
+    // PUT «зависает» — держим saving активным, пока шлём второй submit.
+    let resolvePut: (v: unknown) => void = () => {};
+    apiMock.mockImplementationOnce(
+      () => new Promise((r) => {
+        resolvePut = r;
+      }),
+    );
+
+    const form = document.querySelector("form.decision__form") as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    const puts = apiMock.mock.calls.filter((c) => c[1]?.method === "PUT");
+    expect(puts).toHaveLength(1);
+
+    resolvePut({ decision: SAVED });
+    await waitFor(() => expect(screen.getByText(/Решение отправлено/)).toBeInTheDocument());
   });
 });

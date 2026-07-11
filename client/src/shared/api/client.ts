@@ -14,6 +14,15 @@ export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// Глобальный обработчик протухшей сессии. AuthProvider регистрирует его, чтобы
+// при 401 в рантайме (протух/отозван токен по ходу партии) сбросить пользователя
+// и увести на /login, а не крутить бесконечный молчаливый 401-шторм в поллинге.
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+export function setUnauthorizedHandler(fn: UnauthorizedHandler | null): void {
+  unauthorizedHandler = fn;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -46,6 +55,14 @@ export async function api<T = unknown>(
   }
 
   const res = await fetch(`/api${path}`, { ...options, headers });
+
+  // Сессия протухла/отозвана во время работы: был токен, но сервер вернул 401.
+  // Чистим токен и уводим на логин через зарегистрированный обработчик. Логин-запрос
+  // (token отсутствует) сюда не попадёт — его 401 (неверный PIN) остаётся локальным.
+  if (res.status === 401 && token) {
+    clearToken();
+    unauthorizedHandler?.();
+  }
 
   if (res.status === 204) {
     return undefined as T;

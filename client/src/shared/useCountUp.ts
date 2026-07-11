@@ -12,14 +12,17 @@ function reducedMotion(): boolean {
  */
 export function useCountUp(target: number, duration = 650): number {
   const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
+  // Текущее отображаемое значение — источник старта для новой анимации. Обновляем
+  // на КАЖДОМ кадре, иначе при смене цели в середине анимации (частый поллинг метрик)
+  // новая анимация стартовала бы со старого «from» и число прыгало бы назад.
+  const displayRef = useRef(target);
   const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const from = fromRef.current;
+    const from = displayRef.current;
     if (from === target) return;
     if (reducedMotion() || typeof requestAnimationFrame === "undefined") {
-      fromRef.current = target;
+      displayRef.current = target;
       setDisplay(target);
       return;
     }
@@ -28,11 +31,11 @@ export function useCountUp(target: number, duration = 650): number {
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
-      setDisplay(Math.round(from + (target - from) * eased));
+      const value = Math.round(from + (target - from) * eased);
+      displayRef.current = value;
+      setDisplay(value);
       if (t < 1) {
         rafRef.current = requestAnimationFrame(tick);
-      } else {
-        fromRef.current = target;
       }
     };
     rafRef.current = requestAnimationFrame(tick);

@@ -1,4 +1,9 @@
-import express, { type Express } from "express";
+import express, {
+  type Express,
+  type Request,
+  type Response,
+  type NextFunction,
+} from "express";
 import type Database from "better-sqlite3";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -58,6 +63,29 @@ export function createApp(options: AppOptions): Express {
       res.sendFile(resolve(clientDir, "index.html"));
     });
   }
+
+  // Глобальный обработчик ошибок — последним в цепочке. Синхронный throw в любом
+  // хендлере (напр. повреждённый JSON в БД) или битое тело запроса не должны ронять
+  // сервер и НЕ должны утекать стектрейсом клиенту (важно вне NODE_ENV=production,
+  // где дефолтный обработчик Express печатает стек в ответ).
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    // Ошибки разбора тела body-parser'ом (невалидный JSON) → 400, а не 500.
+    const e = err as { type?: string; status?: number; statusCode?: number };
+    const isBodyParse =
+      e?.type === "entity.parse.failed" ||
+      ((e?.status === 400 || e?.statusCode === 400) && err instanceof SyntaxError);
+    if (isBodyParse) {
+      res.status(400).json({ error: "Некорректное тело запроса" });
+      return;
+    }
+    // Логируем детали на сервере (для диагностики), клиенту — только generic-текст.
+    console.error("Необработанная ошибка запроса:", err);
+    res.status(500).json({ error: "Внутренняя ошибка сервера" });
+  });
 
   return app;
 }
